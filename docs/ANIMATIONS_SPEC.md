@@ -12,7 +12,7 @@ I suoni citati qui sotto esistono già come file: mappa evento→WAV in `assets/
 3. Gli effetti **persistenti** (lo stato combo, il tilt) non entrano in coda: sono uno stato del display, attivo finché la condizione è vera. (Le tette degli 8 adiacenti erano l'esempio storico: dalla v3 sono una scena una-tantum, vedi §6.)
 4. Durante un effetto in corso i tap **continuano a contare normalmente** — mai bloccare il conteggio per un'animazione.
 5. Ogni effetto è un modulo autonomo (widget/controller dedicato) registrato in un catalogo, per aggiungerne di nuovi facilmente: i baristi produrranno altre idee, garantito.
-6. **Kill switch**: il pulsante panico (vedi FUNCTIONAL_SPEC.md) svuota la coda, ferma animazioni e suoni, azzera combo e stati persistenti, mascherando tutto con un'esplosione di ~1 s. Ha priorità assoluta su qualsiasi effetto in corso. Il motore effetti deve esporre un metodo `killAll()` chiamabile in ogni istante.
+6. **Kill switch**: il pulsante panico (vedi FUNCTIONAL_SPEC.md) svuota la coda, ferma animazioni e suoni, azzera combo e stati persistenti, mascherando tutto con un lampo di ~1 s e un **abbaio** (`dog_bark.wav`, v5: è anche il richiamo per i mad dog; il botto `panic_explosion.wav` è rimasto solo all'apoteosi). Ha priorità assoluta su qualsiasi effetto in corso. Il motore effetti deve esporre un metodo `killAll()` chiamabile in ogni istante.
 
 ## Catalogo effetti
 
@@ -56,7 +56,7 @@ I suoni citati qui sotto esistono già come file: mappa evento→WAV in `assets/
 - **Trigger**: `total % 100000 == 0`. Assorbe tutta la catena. Il momento più raro e più epico di tutti.
 - **Effetto**: tre mega-salve di coriandoli nei colori della bandierina più l'oro (angoli bassi verso il centro + una dritta in alto), bagliore dorato che cresce, scritta **APOTEOSI** in oro (144 px, font display), cifre che volano come nello strike (`scatterDigit`), e sul ~75% il **lampo del botto** (radiale oro/ink, mai bianco puro).
 - **Durata**: ~9 s.
-- **Suono**: fuochi, con l'**esplosione del panico** come apice. Nessun WAV nuovo.
+- **Suono**: fuochi, col **botto** `panic_explosion.wav` come apice (fino alla v5 era anche il suono del panico, che ora abbaia). Nessun WAV nuovo.
 
 ### 5. Finisce per 67
 - **Trigger**: dopo un incremento, le ultime due cifre del totale sono `67`. Una sola volta per arrivo: restando fermi sul ...67 non si ripete. (Per la regola 0, arrivare a ...67 scendendo con un −1 non fa scattare nulla.)

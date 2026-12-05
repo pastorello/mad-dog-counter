@@ -265,6 +265,25 @@ void main() {
   });
 
   group('regola 6 — kill switch', () {
+    test('l abbaio suona anche coi tap che continuano', () {
+      final b = build();
+      b.engine.killAll();
+      b.engine.onChange(tap(1, 1));
+      // Il pop del tap non deve spegnere il richiamo appena partito: il
+      // motore non chiama stopAll fuori dal kill switch.
+      expect(b.sounds.played.first, kSfxDogBark);
+      expect(b.sounds.stopAllCalls, 1);
+    });
+
+    test('il botto resta all apice dell apoteosi', () {
+      // panic_explosion.wav non e' piu' del panico, ma non e' un file
+      // inutile: lo usa ancora l'apoteosi dei 100.000.
+      final b = build();
+      b.engine.onChange(tap(300000, 1));
+      b.clock.fireAll();
+      expect(b.sounds.played, contains(kSfxPanicExplosion));
+    });
+
     test('svuota la coda, ferma i suoni e azzera gli stati persistenti', () {
       final b = build();
       b.engine.onChange(tap(889, 1)); // stato persistente attivo
@@ -279,13 +298,16 @@ void main() {
       expect(b.sounds.stopAllCalls, 1);
     });
 
-    test('maschera con l esplosione, poi torna pulito', () {
+    test('maschera col lampo e abbaia, poi torna pulito', () {
       final b = build();
       b.engine.onChange(tap(239400, 1));
+      b.sounds.played.clear();
       b.engine.killAll();
 
       expect(b.engine.state.panicking, isTrue);
-      expect(b.sounds.played, contains(kSfxPanicExplosion));
+      // L'abbaio e' il richiamo per i mad dog: prende il posto del botto.
+      expect(b.sounds.played, contains(kSfxDogBark));
+      expect(b.sounds.played, isNot(contains(kSfxPanicExplosion)));
 
       b.clock.fireAll();
       expect(b.engine.state.panicking, isFalse);
@@ -300,6 +322,7 @@ void main() {
       b.engine.killAll(silent: true);
 
       expect(b.engine.state.panicking, isFalse);
+      expect(b.sounds.played, isNot(contains(kSfxDogBark)));
       expect(b.sounds.played, isNot(contains(kSfxPanicExplosion)));
       expect(b.engine.state.queue, isEmpty);
     });
