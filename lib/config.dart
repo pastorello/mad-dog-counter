@@ -974,6 +974,7 @@ const String kStatsCaptionMonths = 'Ultimi $kStatsMonthsCount mesi';
 
 // Le note in oro sotto alle didascalie: la barra evidenziata.
 const String kStatsNoteRecord = 'In oro: la serata record';
+const String kStatsNoteBestNight = 'La serata migliore: {d}';
 const String kStatsNotePeakHour = 'Ora di punta: {d}';
 const String kStatsNoteBestWeekday = 'Il giorno migliore: {d}';
 const String kStatsNoteBestMonth = 'Il mese migliore: {d}';
@@ -1036,6 +1037,21 @@ const double kChartBarRadius = 4;
 
 /// Quante righe di griglia orizzontali.
 const int kChartGridLines = 4;
+
+/// I passi "tondi" per la cima della griglia, da moltiplicare per 10ⁿ
+/// (vedi `niceCeiling`). L'ultimo deve essere 10.
+const List<double> kChartCeilingSteps = <double>[
+  1,
+  1.5,
+  2,
+  2.5,
+  3,
+  4,
+  5,
+  6,
+  8,
+  10,
+];
 
 /// Con troppe barre le etichette si accavallano: se ne scrive una ogni N.
 /// Il numero sopra la barra compare solo se c'è posto.
