@@ -784,7 +784,7 @@ void main() {
     });
   });
 
-  group('record del giorno (festa in coda)', () {
+  group('record del giorno (festa persistente)', () {
     Future<DailyStatsController> makeDaily(
       _FakeClock clock,
       DateTime Function() now,
@@ -799,7 +799,15 @@ void main() {
       );
     }
 
-    test('il primo record accoda NUOVO RECORD! una volta sola', () async {
+    Future<
+      ({
+        EffectsEngine engine,
+        _SpySounds sounds,
+        _FakeClock clock,
+        DailyStatsController daily,
+      })
+    >
+    buildRecord() async {
       final _SpySounds sounds = _SpySounds();
       final _FakeClock clock = _FakeClock();
       final DateTime now = DateTime(2026, 11, 24, 21);
@@ -810,18 +818,87 @@ void main() {
         clock: () => now,
         dailyStats: daily,
       );
+      return (engine: engine, sounds: sounds, clock: clock, daily: daily);
+    }
 
-      engine.onChange(tap(1, 1));
-      expect(engine.state.current, EffectKind.dailyRecord);
-      expect(sounds.played, contains(kSfxWakeJubilation));
+    test('il primo record accende la festa, fuori dalla coda', () async {
+      final r = await buildRecord();
 
-      engine.onChange(tap(2, 1));
+      r.engine.onChange(tap(1, 1));
+      expect(r.engine.state.recordBannerActive, isTrue);
+      expect(r.engine.state.current, isNull, reason: 'non passa dalla coda');
+      expect(r.engine.state.queue, isEmpty);
+
+      // Giubilo subito, botto dei fuochi un attimo dopo.
+      expect(r.sounds.played, contains(kSfxWakeJubilation));
+      expect(r.sounds.played, isNot(contains(kSfxFireworks)));
+      r.clock.fire(kRecordBannerFireworksDelay);
+      expect(r.sounds.played, contains(kSfxFireworks));
+      await r.daily.dispose();
+    });
+
+    test('resta un minuto, poi si spegne da sola', () async {
+      final r = await buildRecord();
+      r.engine.onChange(tap(1, 1));
+      expect(r.clock.pendingFor(kRecordBannerDuration), 1);
+
+      // Gli altri tap della serata non la riarmano: una festa per finestra.
+      r.engine.onChange(tap(2, 1));
+      r.engine.onChange(tap(3, 1));
+      expect(r.clock.pendingFor(kRecordBannerDuration), 1);
+      expect(r.engine.state.recordBannerActive, isTrue);
+
+      r.clock.fire(kRecordBannerDuration);
+      expect(r.engine.state.recordBannerActive, isFalse);
+      await r.daily.dispose();
+    });
+
+    test('convive coi fuochi del multiplo di 100 sullo stesso tap', () async {
+      final r = await buildRecord();
+      r.engine.onChange(tap(100, 1));
+      expect(r.engine.state.current, EffectKind.fireworks);
+      expect(r.engine.state.recordBannerActive, isTrue);
+      await r.daily.dispose();
+    });
+
+    test('il panico la spegne, timer compresi', () async {
+      final r = await buildRecord();
+      r.engine.onChange(tap(1, 1));
+      r.engine.killAll();
+
+      expect(r.engine.state.recordBannerActive, isFalse);
+      expect(r.clock.pendingFor(kRecordBannerDuration), 0);
+      expect(r.clock.pendingFor(kRecordBannerFireworksDelay), 0);
+
+      r.sounds.played.clear();
+      r.clock.fireAll();
       expect(
-        engine.state.queue,
-        isNot(contains(EffectKind.dailyRecord)),
-        reason: 'una festa sola per finestra',
+        r.sounds.played,
+        isNot(contains(kSfxFireworks)),
+        reason: 'niente botto zombie dopo il kill',
       );
-      await daily.dispose();
+
+      // La serata la festa l'ha avuta: non si riaccende.
+      r.engine.onChange(tap(2, 1));
+      expect(r.engine.state.recordBannerActive, isFalse);
+      await r.daily.dispose();
+    });
+
+    test('aprire il pannello (kill silenzioso) la spegne', () async {
+      final r = await buildRecord();
+      r.engine.onChange(tap(1, 1));
+      r.engine.killAll(silent: true);
+      expect(r.engine.state.recordBannerActive, isFalse);
+      expect(r.clock.pendingFor(kRecordBannerDuration), 0);
+      await r.daily.dispose();
+    });
+
+    test('un decremento non la accende mai', () async {
+      final r = await buildRecord();
+      r.engine.onChange(tap(5, -1));
+      expect(r.engine.state.recordBannerActive, isFalse);
+      expect(r.sounds.played, isNot(contains(kSfxWakeJubilation)));
+      await r.daily.dispose();
     });
 
     test('le scritture manuali non toccano il giornaliero', () async {
@@ -837,6 +914,7 @@ void main() {
 
       engine.onChange(adjust(50, 50));
       expect(daily.state.todayCount, 0, reason: 'un adjust non è un cicchetto');
+      expect(engine.state.recordBannerActive, isFalse);
       await daily.dispose();
     });
 

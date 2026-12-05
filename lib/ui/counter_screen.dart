@@ -22,6 +22,7 @@ import 'effects/effect_catalog.dart';
 import 'effects/hearts_burst.dart';
 import 'effects/idle_clouds.dart';
 import 'effects/idle_face.dart';
+import 'effects/record_banner.dart';
 import 'effects/seasonal_background.dart';
 import 'effects/tilt_overlay.dart';
 import 'settings_panel.dart';
@@ -189,7 +190,8 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
                   !effects.combo.isActive &&
                   effects.current == null &&
                   !effects.idleFaceVisible &&
-                  !effects.idleWaking,
+                  !effects.idleWaking &&
+                  !effects.recordBannerActive,
             ),
           ),
 
@@ -301,6 +303,23 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
                 },
               ),
             ),
+
+          // La festa del record (v5): "RECORD Let's celebrate!" per un
+          // minuto, prima a tutto schermo e poi in una fascia in alto. Sta
+          // sopra a tilt, effetti e timbri — è l'evento più raro della
+          // serata — ma sotto panico e ingranaggio, che restano le vie
+          // d'uscita. Radice IgnorePointer: i tap la attraversano e contano.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedSwitcher(
+                duration: kRecordBannerFadeInDuration,
+                reverseDuration: kRecordBannerFadeOutDuration,
+                child: effects.recordBannerActive
+                    ? RecordBanner(comboActive: effects.combo.isActive)
+                    : const SizedBox.shrink(),
+              ),
+            ),
+          ),
 
           // Il pulsante panico sta sopra le zone di tap: i suoi tocchi non
           // devono mai finire nel contatore.

@@ -32,7 +32,7 @@ class DailyTapOutcome {
   final DailyStats stats;
 
   /// Con questo tap il record è stato superato per la prima volta nella
-  /// finestra: parte NUOVO RECORD!.
+  /// finestra: parte la festa RECORD — Let's celebrate!.
   final bool recordSurpassed;
 }
 

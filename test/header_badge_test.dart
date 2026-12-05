@@ -103,7 +103,12 @@ void main() {
     testWidgets('si dissolve quando parte la combo e poi torna', (
       WidgetTester tester,
     ) async {
-      final r = await pumpApp(tester);
+      // Un record storico alto: qui si guarda la combo, non la festa del
+      // record (che terrebbe la fascia alta per un minuto).
+      final r = await pumpApp(
+        tester,
+        prefs: <String, Object>{kPrefsBestDayCount: 1000},
+      );
       await tapIncrement(tester, r.clock, kComboMinCount);
       await tester.pump();
 
