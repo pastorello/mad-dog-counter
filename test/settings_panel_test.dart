@@ -555,6 +555,31 @@ void main() {
       },
     );
 
+    testWidgets('su uno schermo stretto non sfora niente', (
+      WidgetTester tester,
+    ) async {
+      // La demo web si guarda anche da una finestra piccola: 640×480 logici.
+      tester.view.physicalSize = const Size(640, 480);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpApp(tester, demo: true);
+      await openStats(tester);
+
+      // Un overflow sarebbe un'eccezione di layout e farebbe fallire il test.
+      expect(tester.takeException(), isNull);
+      expect(find.text(kStatsDemoBadge), findsOneWidget);
+      final Rect back = tester.getRect(find.text(kStatsBack));
+      expect(back.right, lessThanOrEqualTo(640));
+      for (final String tab in <String>[
+        kStatsTabNights,
+        kStatsTabTonight,
+        kStatsTabWeekdays,
+        kStatsTabMonths,
+      ]) {
+        expect(tester.getRect(find.text(tab)).right, lessThanOrEqualTo(640));
+      }
+    });
+
     testWidgets('coi grafici aperti i tap non contano', (
       WidgetTester tester,
     ) async {

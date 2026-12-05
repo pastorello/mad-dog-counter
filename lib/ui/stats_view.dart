@@ -51,22 +51,31 @@ class _StatsViewState extends ConsumerState<StatsView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          // Titolo e chip DEMO vanno a capo se lo schermo è stretto (la demo
+          // web si guarda anche da finestre piccole): «Indietro» non deve
+          // mai finire fuori.
           Row(
             children: <Widget>[
-              const Text(
-                kStatsTitle,
-                style: TextStyle(
-                  fontSize: kStatsTitleSize,
-                  fontWeight: FontWeight.w800,
-                  color: kTextColor,
-                  letterSpacing: 1.5,
+              Expanded(
+                child: Wrap(
+                  spacing: 16,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    const Text(
+                      kStatsTitle,
+                      style: TextStyle(
+                        fontSize: kStatsTitleSize,
+                        fontWeight: FontWeight.w800,
+                        color: kTextColor,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                    if (demo) const _DemoBadge(),
+                  ],
                 ),
               ),
-              if (demo) ...<Widget>[
-                const SizedBox(width: 16),
-                const _DemoBadge(),
-              ],
-              const Spacer(),
+              const SizedBox(width: 16),
               OutlinedButton(
                 onPressed: widget.onBack,
                 style: OutlinedButton.styleFrom(
@@ -82,21 +91,20 @@ class _StatsViewState extends ConsumerState<StatsView> {
             ],
           ),
           const SizedBox(height: 20),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: <Widget>[
               for (final StatsChart chart in StatsChart.values)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: chart == _chart
-                      ? FilledButton(
-                          onPressed: () {},
-                          child: Text(_labelFor(chart)),
-                        )
-                      : OutlinedButton(
-                          onPressed: () => setState(() => _chart = chart),
-                          child: Text(_labelFor(chart)),
-                        ),
-                ),
+                chart == _chart
+                    ? FilledButton(
+                        onPressed: () {},
+                        child: Text(_labelFor(chart)),
+                      )
+                    : OutlinedButton(
+                        onPressed: () => setState(() => _chart = chart),
+                        child: Text(_labelFor(chart)),
+                      ),
             ],
           ),
           const SizedBox(height: 24),
