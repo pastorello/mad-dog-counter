@@ -47,3 +47,12 @@ DateTime nextNoonAfter(DateTime now) {
   }
   return DateTime(now.year, now.month, now.day, kDayRolloverHour);
 }
+
+/// L'istante di apertura della finestra con chiave [key] (`YYYYMMDD`): il
+/// mezzogiorno di quel giorno. Inversa di [dailyWindowKey] sui mezzogiorni.
+DateTime windowStartOfKey(String key) => DateTime(
+  int.parse(key.substring(0, 4)),
+  int.parse(key.substring(4, 6)),
+  int.parse(key.substring(6, 8)),
+  kDayRolloverHour,
+);

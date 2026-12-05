@@ -930,3 +930,17 @@ const String kBrandPub = 'THE DUTCH PUB · GAETA';
 const String kBrandNameLine1 = 'HOUSE OF';
 const String kBrandNameLine2 = 'MAD DOGS';
 const String kBrandTagline = 'MAY CAUSE UNFORGETTABLE NIGHTS';
+
+// ---------------------------------------------------------------------------
+// Andamento (v5): i grafici nel pannello impostazioni
+// ---------------------------------------------------------------------------
+// Il committente ha chiesto una videata coi grafici dell'andamento. I numeri
+// vengono dal log dei tap (netto ora per ora), aggregati in Dart puro in
+// state/tap_stats.dart; la serata è la finestra mezzogiorno→mezzogiorno del
+// record del giorno.
+
+/// Quante serate nel grafico delle serate.
+const int kStatsNightsCount = 30;
+
+/// Quanti mesi nel grafico dei mesi; è anche quanto indietro si legge il log.
+const int kStatsMonthsCount = 12;
