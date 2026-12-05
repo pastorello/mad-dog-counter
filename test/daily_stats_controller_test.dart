@@ -41,6 +41,26 @@ class _FakeRangeLog implements TapLog {
   Future<void> close() async {}
 }
 
+/// Prefs vere che in più si annotano l'ordine delle scritture di conteggio e
+/// chiave: la chiave della finestra va scritta per ultima.
+class _RecordingSettings extends SettingsRepository {
+  _RecordingSettings(super.prefs);
+
+  final List<String> writes = <String>[];
+
+  @override
+  Future<void> setDailyCount(int value) {
+    writes.add(kPrefsDailyCount);
+    return super.setDailyCount(value);
+  }
+
+  @override
+  Future<void> setDailyWindowKey(String value) {
+    writes.add(kPrefsDailyWindowKey);
+    return super.setDailyWindowKey(value);
+  }
+}
+
 class _FakeTimer implements Timer {
   _FakeTimer(this._onCancel);
   final void Function() _onCancel;
@@ -123,6 +143,98 @@ void main() {
       await c.dispose();
     });
 
+    test(
+      'primo avvio, qualche tap e riavvio senza log: OGGI non si perde',
+      () async {
+        // Il caso della demo web (NoopTapLog): le prefs sono l'unica fonte.
+        final SettingsRepository settings = await settingsWith(
+          <String, Object>{},
+        );
+        final DailyStatsController first = buildController(settings: settings);
+        await first.init();
+        first.onTapDelta(1);
+        first.onTapDelta(1);
+        first.onTapDelta(1);
+        await Future<void>.delayed(Duration.zero);
+        await first.dispose();
+
+        // Riavvio: si rilegge dallo store, non dalla cache in memoria.
+        final SharedPreferences prefs = await SharedPreferences.getInstance();
+        await prefs.reload();
+        final DailyStatsController second = buildController(
+          settings: SettingsRepository(prefs),
+        );
+        await second.init();
+
+        expect(second.state.windowKey, '20261124');
+        expect(second.state.todayCount, 3);
+        await second.dispose();
+      },
+    );
+
+    test('chiave di ieri con un conteggio vecchio: parte da 0 e registra la '
+        'finestra nuova', () async {
+      final SettingsRepository settings = await settingsWith(<String, Object>{
+        kPrefsDailyWindowKey: '20261123',
+        kPrefsDailyCount: 42,
+      });
+      final DailyStatsController c = buildController(settings: settings);
+      await c.init();
+      expect(c.state.todayCount, 0);
+
+      await Future<void>.delayed(Duration.zero);
+      expect(settings.dailyWindowKey, '20261124');
+      expect(
+        settings.dailyCount,
+        0,
+        reason: 'il 42 di ieri non resta accoppiato alla chiave di oggi',
+      );
+      await c.dispose();
+
+      // E al riavvio successivo, senza tap in mezzo, resta 0.
+      final DailyStatsController again = buildController(settings: settings);
+      await again.init();
+      expect(again.state.todayCount, 0);
+      await again.dispose();
+    });
+
+    test(
+      'aprendo una finestra scrive prima il conteggio, poi la chiave',
+      () async {
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          kPrefsDailyWindowKey: '20261123',
+          kPrefsDailyCount: 42,
+        });
+        final _RecordingSettings settings = _RecordingSettings(
+          await SharedPreferences.getInstance(),
+        );
+        final DailyStatsController c = buildController(settings: settings);
+        await c.init();
+
+        expect(settings.writes, <String>[
+          kPrefsDailyCount,
+          kPrefsDailyWindowKey,
+        ]);
+        await c.dispose();
+      },
+    );
+
+    test('nella stessa finestra init non riscrive nulla', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        kPrefsDailyWindowKey: '20261124',
+        kPrefsDailyCount: 42,
+      });
+      final _RecordingSettings settings = _RecordingSettings(
+        await SharedPreferences.getInstance(),
+      );
+      final DailyStatsController c = buildController(settings: settings);
+      await c.init();
+
+      expect(settings.writes, isEmpty);
+      expect(c.state.todayCount, 42);
+      await c.dispose();
+    });
+
     test('quando il log è vero, il log vince sulla cache', () async {
       final SettingsRepository settings = await settingsWith(<String, Object>{
         kPrefsDailyWindowKey: '20261124',
@@ -198,8 +310,8 @@ void main() {
       expect(settings.dailyCount, 1);
       expect(
         settings.dailyWindowKey,
-        isNull,
-        reason: 'si scrive solo al cambio finestra',
+        '20261124',
+        reason: 'la finestra aperta al primo avvio è registrata',
       );
       await c.dispose();
     });
@@ -250,6 +362,32 @@ void main() {
         expect(c.state.windowKey, '20261125');
         expect(c.state.todayCount, 1);
         expect(c.state.bestCount, 1, reason: 'il ratchet di ieri resta');
+        await Future<void>.delayed(Duration.zero);
+        expect(settings.dailyWindowKey, '20261125');
+        expect(settings.dailyCount, 1);
+        await c.dispose();
+      },
+    );
+
+    test(
+      'il tap che apre la finestra scrive prima il conteggio, poi la chiave',
+      () async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        final _RecordingSettings settings = _RecordingSettings(
+          await SharedPreferences.getInstance(),
+        );
+        final DailyStatsController c = buildController(settings: settings);
+        await c.init();
+        c.onTapDelta(1);
+        settings.writes.clear();
+
+        now = DateTime(2026, 11, 25, 12, 30);
+        c.onTapDelta(1);
+
+        expect(settings.writes, <String>[
+          kPrefsDailyCount,
+          kPrefsDailyWindowKey,
+        ]);
         await c.dispose();
       },
     );
@@ -278,6 +416,22 @@ void main() {
       log.sum = 99;
       await c.rolloverIfNeeded();
       expect(c.state.todayCount, 0);
+      await c.dispose();
+    });
+
+    test('la chiusura scrive prima il conteggio, poi la chiave', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final _RecordingSettings settings = _RecordingSettings(
+        await SharedPreferences.getInstance(),
+      );
+      final DailyStatsController c = buildController(settings: settings);
+      await c.init();
+      settings.writes.clear();
+
+      now = DateTime(2026, 11, 25, 12, 5);
+      await c.rolloverIfNeeded();
+
+      expect(settings.writes, <String>[kPrefsDailyCount, kPrefsDailyWindowKey]);
       await c.dispose();
     });
 
