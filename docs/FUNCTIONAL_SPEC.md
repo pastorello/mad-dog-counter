@@ -10,7 +10,7 @@ L'app è una sola schermata, landscape, sempre accesa (wakelock). Nessuna naviga
 |---|---|---|
 | Tap | Zona destra + centrale (≈ 75% dello schermo) | **+1** al contatore |
 | Tap | Zona sinistra (≈ 25% dello schermo) | **−1** al contatore (correzione errori) |
-| Tap | **Pulsante panico** (angolo alto destro) | **Kill switch effetti** (vedi sotto). NON tocca il contatore. |
+| Tap | **Pulsante panico** (angolo alto destro) | **Kill switch effetti** + **abbaio di richiamo** (vedi sotto). NON tocca il contatore. |
 | **Pressione lunga (2 s)** | **Ingranaggio impostazioni** (angolo basso destro) | Apre il pannello impostazioni (vedi sotto). Il tap semplice non fa nulla. |
 
 - Il decremento è un **tap semplice, senza conferma** (decisione esplicita del committente: ambiente informale, la semplicità vince).
@@ -26,6 +26,7 @@ Con tante animazioni concatenabili serve un freno d'emergenza utilizzabile in te
 
 - **Posizione**: angolo alto destro, piccolo e discreto, con padding generoso che lo isola dalla zona +1 (non deve essere premuto per sbaglio, né rubare tap al contatore).
 - **Comportamento**: al tap, parte una **esplosione a tutto schermo (~1 s)** che copre visivamente qualsiasi cosa stia succedendo; sotto la maschera vengono **svuotata la coda effetti, fermate tutte le animazioni in corso, fermati tutti i suoni, azzerata la combo e resettati gli stati persistenti** (es. tette). Quando l'esplosione svanisce, resta la schermata pulita col numerone.
+- **Abbaia** (v5, richiesta del committente): il suono del pulsante è l'abbaio di un cane (`dog_bark.wav`), che serve anche da **richiamo per i mad dog**. Ha preso il posto del botto dell'esplosione; il lampo a schermo resta. Segue lo switch «Effetti sonori» come ogni altro suono. Conseguenza voluta: premere la X per chiamare i mad dog spegne anche gli effetti in corso.
 - **Il contatore non viene toccato**: il kill switch agisce solo sul layer effetti.
 - Deve funzionare **sempre**, anche nel mezzo dell'animazione più pesante: priorità assoluta, nessuna coda.
 

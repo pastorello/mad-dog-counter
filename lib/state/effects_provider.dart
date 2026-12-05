@@ -368,7 +368,9 @@ class EffectsEngine {
 
     if (silent) return;
 
-    _sounds.play(kSfxPanicExplosion);
+    // Dalla v5 il panico abbaia: e' anche il richiamo per i mad dog. Il
+    // lampo a schermo resta; il botto e' rimasto solo all'apoteosi.
+    _sounds.play(kSfxDogBark);
     _panicTimer = _schedule(kPanicBlastDuration, () {
       _panicTimer = null;
       _emit(_state.copyWith(panicking: false));
