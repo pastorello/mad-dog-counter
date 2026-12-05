@@ -72,3 +72,15 @@ e vanno riversate in `docs/UX_UI_SPEC.md` (PR grafica) e nelle altre spec dove i
   + pref `season` + voce pannello; cornice + decorazioni ai 4 angoli + neve (solo Natale).
 - **Pannello impostazioni**, voci nuove approvate dal committente: soglia tilt, durata tilt,
   messaggio tilt, intervallo Ciommo, stagione.
+
+## 08 · Festa del record (v5, 2026-12-05)
+
+Richiesta del committente dopo i test: «more celebrating», il NUOVO RECORD! di 4 s durava
+troppo poco.
+
+- Scritta **«RECORD» + «Let's celebrate!»**, testo esatto del committente, per **60 s**.
+- Scelta fra tre varianti: **invade poi si sposta**. I primi **8 s** a tutto schermo sopra
+  al numerone, con coriandoli; poi una **fascia** in alto per il resto del minuto, così il
+  numero torna leggibile mentre si conta. Scartate: tutto schermo per 60 s, fascia per 60 s.
+- Il vecchio effetto in coda sparisce: la festa è una scena persistente come il tilt.
+

@@ -78,7 +78,7 @@ Il pannello è pensato per crescere (fase 2: statistiche, export backup, gestion
 - Il "giorno" del pub va da **mezzogiorno a mezzogiorno** (ora locale): la serata vive a cavallo della mezzanotte, e a mezzogiorno il pub è certamente vuoto. A mezzogiorno la finestra si chiude e ne parte una nuova.
 - Si contano i tap **netti delle correzioni** (`type='tap'`): gli `adjust` dal pannello sono correzioni di storia, non cicchetti.
 - Il **record** è la miglior finestra di sempre, aggiornato "a cricchetto": appena il giornaliero lo supera, il record sale subito e non ridiscende mai. Parte da 0: **il primissimo mad dog del primissimo giorno è già un record**.
-- Giornaliero e record sono **sempre a schermo** (badge `OGGI n · RECORD m`, piccolo e discreto, in alto a sinistra; a video il giornaliero non scende mai sotto zero). Al superamento del record parte la celebrazione **NUOVO RECORD!** (ANIMATIONS_SPEC → catalogo), una sola volta per finestra.
+- Giornaliero e record sono **sempre a schermo** (badge `OGGI n · RECORD m`, piccolo e discreto, in alto a sinistra; a video il giornaliero non scende mai sotto zero). Al superamento del record parte la festa **RECORD — Let's celebrate!** (v5, ANIMATIONS_SPEC → §8): un minuto di scritta, prima a tutto schermo e poi in una fascia in alto, una sola volta per finestra. Il conteggio non si ferma mai. Il giorno dell'installazione il primo mad dog è già un record: parte subito un minuto di festa.
 - Fonte di verità: il log sqflite quando c'è (all'avvio il conteggio della finestra si ricalcola da lì); le prefs fanno da cache. Il rollover scatta col timer di mezzogiorno e, come rete, a ogni tap e a ogni avvio; è idempotente per chiave di finestra.
 
 ## Tilt (v2)
