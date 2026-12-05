@@ -44,9 +44,28 @@ Contenuto, volutamente minimale (le voci oltre le prime quattro sono le aggiunte
 - **Messaggio tilt**: il testo sotto alla scritta TILT (default «CALMA RAGAZZI, IL MAD DOG VA RISPETTATO»; campo vuoto ⇒ si usa il default).
 - **Timbro Ciommo ogni N**: ogni quanti tap di combo piomba il timbro gigante (default 5, da 2 a 20).
 - **Stagione**: il tema del tabellone — Nessuna (default) / Halloween / Natale. Scelta **manuale** (niente automatismo per data); l'elenco è pensato per crescere.
+- **Andamento** (v5): apre la videata dei grafici (vedi sotto). «Indietro» riporta al pannello.
 - **Chiudi**: unico modo per uscire; nessun altro elemento di navigazione.
 
-Il pannello è pensato per crescere (fase 2: statistiche, export backup, gestione sync), ma non deve contenere altro oltre alle voci elencate qui.
+Il pannello è pensato per crescere (fase 2: export backup, gestione sync), ma non deve contenere altro oltre alle voci elencate qui.
+
+## Andamento (v5)
+
+Chiesta dal committente: una videata coi grafici dell'andamento dei mad dog, dentro al pannello impostazioni. Prende tutto lo schermo (il grafico vuole larghezza); il pannello resta aperto sotto, quindi il conteggio resta sospeso come per il resto del pannello.
+
+Quattro grafici a barre, uno alla volta, scelti da una fila di bottoni:
+
+- **Serate**: il netto delle ultime 30 serate, una barra per serata (le serate senza tap valgono 0). In oro la **serata record** del badge, se è tra le 30; altrimenti la migliore delle 30.
+- **Stasera**: la serata in corso ora per ora; se stasera non è ancora entrato nessun mad dog (es. di pomeriggio), la serata precedente. In oro l'**ora di punta**.
+- **Giorni**: la media per serata, per giorno della settimana. Contano solo le serate **concluse** con almeno un mad dog (una serata a zero è un giorno di chiusura, non una serata storta); il giorno è quello del mezzogiorno che apre la serata, quindi il venerdì notte resta venerdì. In oro il giorno migliore.
+- **Mesi**: il netto degli ultimi 12 mesi, mese per mese (la serata va nel mese del suo mezzogiorno d'apertura). In oro il mese migliore.
+
+Regole comuni:
+
+- I numeri vengono dal log locale, solo `type='tap'` (incrementi meno decrementi), raggruppati per serata col confine di mezzogiorno come il badge OGGI. Gli `adjust` dal pannello restano fuori, compreso quello del giorno dell'installazione: **il primo mese i grafici saranno quasi vuoti**, ed è giusto così.
+- Si legge solo all'apertura della videata, mai sul percorso di un tap; si guarda indietro al massimo 12 mesi.
+- Senza log (piattaforma senza sqflite) la videata lo dice con un messaggio; senza dati ancora, invita a tornare dopo qualche serata.
+- **Demo web**: su GitHub Pages il log non esiste, quindi la videata mostra **dati di esempio** deterministici (lunedì chiuso, venerdì e sabato pieni, picco verso mezzanotte) con l'etichetta ben visibile **«DEMO — dati di esempio»**. Sul tablet i dati di esempio non arrivano mai.
 
 ## Persistenza (MVP: locale)
 
@@ -102,6 +121,6 @@ Il pannello è pensato per crescere (fase 2: statistiche, export backup, gestion
 ## Fase 2 (fuori scope, ma predisposta)
 
 - **Persistenza online** (Firebase o simili) tramite una nuova implementazione di `CounterRepository`, con migrazione del totale e del log tap locali.
-- Statistiche: ora di punta, grafici settimanali (il conteggio "di stasera" e il record di serata sono arrivati in locale con la v2, vedi Record del giorno).
+- Statistiche online (sito o pagina pubblica). Quelle **locali** sono già arrivate: il conteggio di stasera e il record di serata con la v2 (vedi Record del giorno), i grafici dell'andamento con la v5 (vedi Andamento).
 - Sito/pagina pubblica di consultazione del contatore.
 - Il log locale dei tap con timestamp raccoglie i dati necessari **da subito**, così la fase 2 avrà storico retroattivo.

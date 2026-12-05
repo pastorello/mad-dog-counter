@@ -88,6 +88,15 @@ Mappa completa e note in `design/README.md`. La cartella `design/` è **material
 
 Temi manuali dal pannello, mai automatici (DECISIONS → 06): **Nessuna** (default), **Halloween** (cornice `#F07820` arancio zucca + pipistrelli e zucche ai 4 angoli), **Natale** (cornice `#1E7A3C` verde abete + palline, pacchi, bastoncini di zucchero + neve). Decorazioni a opacità 0,55, dietro al numerone, animazioni lente, mai sopra il badge OGGI/RECORD in alto a sinistra; lo sfondo resta quasi nero. **Arancio e verde sono accenti stagionali fuori dalla palette base** — deroga del committente, confinata a questo layer come il rosa lo è all'easter egg.
 
+## Andamento (v5)
+
+La videata dei grafici dentro al pannello impostazioni (FUNCTIONAL_SPEC → Andamento). Tutto schermo, fondo `kBackground`, la stessa tipografia leggibile del pannello (sans, niente Creepster).
+
+- **In testa**: titolo «Andamento dei mad dog», l'etichetta **«DEMO — dati di esempio»** (bordo e testo oro, Oswald Bold) solo nella demo web, a destra «Indietro».
+- **Selettore**: quattro bottoni Serate / Stasera / Giorni / Mesi, lo stesso stile del selettore «Stagione» (pieno rosso il grafico scelto, contorno gli altri).
+- **Didascalia** in Oswald Bold ink e, sotto, una **nota in oro** che dice cosa è evidenziato (serata record o migliore, ora di punta, giorno migliore, mese migliore).
+- **Grafico a barre**, a tutta larghezza, disegnato a mano: barre rosso 186C, **una sola barra in oro** (quella della nota), griglia sottile navy senza assi numerati, il valore sopra ogni barra in Passion One (il font del numerone) e le etichette sotto in Oswald Bold ink spento. Con tante barre (30 serate) le etichette si diradano, ma quella in oro c'è sempre e le vicine le fanno posto. La cima della griglia è un numero tondo appena sopra la barra più alta, che così riempie almeno due terzi del grafico.
+
 ## Accessibilità e robustezza d'uso
 
 - Contrasto testo/sfondo sempre ≥ 7:1 per il numerone.

@@ -33,15 +33,15 @@ I plugin di Claude Code sono installati **globalmente** e accesi **per progetto*
 
 ## Testing
 
-- Unit test obbligatori per: trigger easter egg, macchina a stati combo, ordinamento coda effetti (durata crescente), catena di assorbimento delle milestone (100.000 → 10.000 → 1000 → 100, vince il più raro), clamp a zero del contatore, finestra giornaliera del record (mezzogiorno→mezzogiorno, rollover idempotente, ratchet, festa una-per-finestra), finestra mobile del tilt (soglia, svuotamento, seed dal log, la scena non mangia i tap), festa del record (accesa solo da un incremento, un minuto, spenta dal panico, la scena non mangia i tap).
+- Unit test obbligatori per: trigger easter egg, macchina a stati combo, ordinamento coda effetti (durata crescente), catena di assorbimento delle milestone (100.000 → 10.000 → 1000 → 100, vince il più raro), clamp a zero del contatore, finestra giornaliera del record (mezzogiorno→mezzogiorno, rollover idempotente, ratchet, festa una-per-finestra), finestra mobile del tilt (soglia, svuotamento, seed dal log, la scena non mangia i tap), festa del record (accesa solo da un incremento, un minuto, spenta dal panico, la scena non mangia i tap), aggregazioni dell'andamento (serate a confine di mezzogiorno, ora legale, medie solo su serate concluse e aperte, mesi a cavallo dell'anno; test indipendenti dal fuso).
 - Widget test per la schermata contatore (zone tap, roll delle cifre).
 - Test manuali sul tablet vero per performance animazioni e audio.
 
 ## Cosa NON fare
 
-- Non implementare la fase 2 (persistenza online, statistiche, sito pubblico): solo predisporre il log tap locale e l'interfaccia repository.
+- Non implementare la fase 2 (persistenza online, sito pubblico, statistiche online): solo predisporre il log tap locale e l'interfaccia repository. Le statistiche **locali** sono un'altra cosa e ci sono già, su richiesta del committente: badge OGGI/RECORD (v2) e videata Andamento (v5), che leggono il log sul tablet.
 - Non implementare il white label (temi configurabili, modalità Dutch/Custom): l'idea è congelata in `docs/WHITE_LABEL.md` e richiede una nuova intervista al committente prima di diventare codice.
-- Non aggiungere autenticazione utente né schermate extra oltre al pannello impostazioni specificato in FUNCTIONAL_SPEC (e non estendere il pannello oltre le voci elencate lì — la lista include le aggiunte v2 approvate dal committente: parametri tilt, intervallo Ciommo, stagione).
+- Non aggiungere autenticazione utente né schermate extra oltre al pannello impostazioni specificato in FUNCTIONAL_SPEC (e non estendere il pannello oltre le voci elencate lì — la lista include le aggiunte approvate dal committente: parametri tilt, intervallo Ciommo, stagione con la v2, Andamento con la v5).
 - Non usare bianco puro né rosa nella UI (vedi UX_UI_SPEC → palette).
 - Non chiedere conferma per il decremento: è un tap semplice per scelta di prodotto.
 
