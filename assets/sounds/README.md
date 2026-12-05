@@ -1,6 +1,6 @@
 # sounds/ — Set effetti sonori Mad Dog Counter (prima versione)
 
-Suoni **sintetizzati proceduralmente** in stile arcade/8-bit: nessun campione di terze parti, nessuna licenza da gestire, uso libero. Pensati come set coerente e sostituibile: per cambiare un suono basta rimpiazzare il file WAV mantenendo il nome.
+Suoni **sintetizzati proceduralmente** in stile arcade/8-bit: nessun campione di terze parti, nessuna licenza da gestire, uso libero. Unica eccezione, `dog_bark.wav`: una registrazione vera in pubblico dominio (CC0), vedi sotto. Pensati come set coerente e sostituibile: per cambiare un suono basta rimpiazzare il file WAV mantenendo il nome.
 
 Formato: WAV mono 44.1 kHz 16-bit. Già in `assets/sounds/` e già dichiarati in `pubspec.yaml` (l'intera cartella è un asset bundle).
 
@@ -18,18 +18,21 @@ I nomi dei file **non vanno cambiati**: sono il contratto col codice, e sono ref
 | `bowling_strike.wav` | 1.3 s | Strike dei 1000: impatto + birilli + campanella |
 | `panic_explosion.wav` | 1.0 s | Apice dell'apoteosi (100.000). Fino alla v5 era il suono del pulsante panico |
 | `wake_jubilation.wav` | 0.52 s | Risveglio dopo idle (l'idle in sé è muto per specifica) |
-| `dog_bark.wav` | 0.8 s | Pulsante panico: abbaio, richiamo per i mad dog (v5). **SEGNAPOSTO**, vedi sotto |
+| `dog_bark.wav` | 1.6 s | Pulsante panico: quattro abbai, richiamo per i mad dog (v5). Registrazione CC0, vedi sotto |
 
 Note: volumi già normalizzati tra loro ma da verificare sulle casse del tablet nel rumore del pub. Se un suono non convince, si sostituisce il singolo file — nomi e durate sono il contratto con il codice.
 
-## `dog_bark.wav` — segnaposto (v5)
+## `dog_bark.wav` — registrazione CC0 (v5)
 
-Il committente ha chiesto che il pulsante panico abbai. In attesa di una registrazione vera, l'abbaio è sintetizzato come il resto del set (due "woof" arcade, stesso picco a −1.4 dBFS) da `tool/sfx/gen_dog_bark.py`, fuori da questa cartella perché `assets/sounds/` finisce intera nel bundle dell'app.
+Il committente ha chiesto che il pulsante panico abbai. Il primo abbaio, sintetizzato in stile arcade, è stato bocciato all'ascolto; questo l'ha scelto il committente su Freesound il 2026-12-05:
 
-Rigenerarlo (deterministico, seed fisso; serve solo numpy):
+- **«DOG 5.WAV»** di **smokum**, <https://freesound.org/people/smokum/sounds/89213/>
+- Licenza **CC0 1.0** (pubblico dominio): niente attribuzione obbligatoria, la fonte è qui per tracciabilità.
 
-```bash
-python3 -I tool/sfx/gen_dog_bark.py assets/sounds/dog_bark.wav
-```
+L'originale su Freesound si scarica solo col login, quindi il file viene dall'anteprima pubblica in alta qualità (MP3 128 kbps, mono 44.1 kHz). Lavorazione, per rifarla allo stesso modo:
 
-Per passare al cane vero basta sostituire il file tenendo il nome `dog_bark.wav`, mono 44.1 kHz 16-bit, idealmente sotto il secondo: il lampo del panico dura 1 s.
+1. `afconvert -f WAVE -d LEI16@44100 -c 1` (macOS) → WAV mono 44.1 kHz 16-bit;
+2. tagliato il silenzio che l'MP3 aggiunge in testa, sfumature di 4 ms in entrata e 20 ms in uscita, tolto l'offset DC;
+3. +3.5 dB con un limitatore a look-ahead (2 ms, rilascio 60 ms) per farlo sentire nel rumore del pub, poi picco a −1.41 dBFS come il resto del set.
+
+Dura 1.6 s, un po' più del lampo del panico (1 s): va bene, l'audio è fire-and-forget e l'abbaio finisce da solo. Se un giorno arriva l'originale WAV (o un altro cane), si sostituisce il file tenendo il nome `dog_bark.wav`.
