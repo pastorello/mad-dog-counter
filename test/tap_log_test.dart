@@ -151,6 +151,56 @@ void main() {
       },
     );
 
+    test('hourlyTapNet: netto dei soli tap, ora per ora', () async {
+      DateTime now = DateTime(2026, 11, 24, 21, 5);
+      final SqfliteTapLog log = await SqfliteTapLog.open(
+        path: inMemoryDatabasePath,
+        clock: () => now,
+      );
+      addTearDown(log.close);
+
+      await log.record(1);
+      now = DateTime(2026, 11, 24, 21, 40);
+      await log.record(1);
+      await log.record(-1); // si netta con gli altri della stessa ora
+      await log.record(50, type: TapType.adjust); // adjust: escluso
+      now = DateTime(2026, 11, 24, 23, 59);
+      await log.record(1);
+      now = DateTime(2026, 11, 25, 0, 1);
+      await log.record(1);
+      await log.record(1);
+      now = DateTime(2026, 11, 25, 12);
+      await log.record(1); // fuori: la fine è esclusa
+
+      int hourOf(DateTime t) =>
+          t.millisecondsSinceEpoch ~/ Duration.millisecondsPerHour;
+
+      final Map<int, int> hourly = await log.hourlyTapNet(
+        DateTime(2026, 11, 24, 12),
+        DateTime(2026, 11, 25, 12),
+      );
+      expect(hourly, <int, int>{
+        hourOf(DateTime(2026, 11, 24, 21)): 1,
+        hourOf(DateTime(2026, 11, 24, 23)): 1,
+        hourOf(DateTime(2026, 11, 25, 0)): 2,
+      });
+    });
+
+    test('hourlyTapNet: intervallo vuoto, mappa vuota', () async {
+      final SqfliteTapLog log = await SqfliteTapLog.open(
+        path: inMemoryDatabasePath,
+        clock: () => DateTime(2026, 11, 24, 21),
+      );
+      addTearDown(log.close);
+      await log.record(1);
+
+      final Map<int, int> hourly = await log.hourlyTapNet(
+        DateTime(2026, 11, 25, 12),
+        DateTime(2026, 11, 26, 12),
+      );
+      expect(hourly, isEmpty);
+    });
+
     test('incrementTimestampsSince: solo gli incrementi, in ordine', () async {
       DateTime now = DateTime(2026, 11, 24, 13);
       final SqfliteTapLog log = await SqfliteTapLog.open(

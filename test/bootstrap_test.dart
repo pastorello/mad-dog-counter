@@ -205,5 +205,9 @@ class _SumLog implements TapLog {
       const <DateTime>[];
 
   @override
+  Future<Map<int, int>> hourlyTapNet(DateTime start, DateTime end) async =>
+      const <int, int>{};
+
+  @override
   Future<void> close() async {}
 }

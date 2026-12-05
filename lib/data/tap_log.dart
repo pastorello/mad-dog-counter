@@ -77,6 +77,18 @@ abstract class TapLog {
   /// vecchio. È il seed della finestra del tilt dopo un riavvio.
   Future<List<DateTime>> incrementTimestampsSince(DateTime since);
 
+  /// Il netto dei soli tap (`type='tap'`) ora per ora, con timestamp in
+  /// `[start, end)`. Chiave: l'ora epoch (`ts ~/ millisecondsPerHour`),
+  /// cioè un'ora assoluta, non l'ora del giorno; valore: la somma dei delta.
+  /// Le ore senza tap non compaiono. È la materia prima dei grafici
+  /// dell'andamento: serate, ore, giorni della settimana e mesi si
+  /// ricavano da qui in Dart puro (`state/tap_stats.dart`).
+  ///
+  /// Le ore epoch coincidono con le ore locali dove il fuso è a ore intere
+  /// (l'Italia, anche con l'ora legale): la conversione in ora locale si fa
+  /// in Dart, non in SQL.
+  Future<Map<int, int>> hourlyTapNet(DateTime start, DateTime end);
+
   Future<void> close();
 }
 
@@ -187,6 +199,26 @@ class SqfliteTapLog implements TapLog {
   }
 
   @override
+  Future<Map<int, int>> hourlyTapNet(DateTime start, DateTime end) async {
+    // Usa idx_taps_ts come le altre query a intervallo: niente migrazione.
+    // In SQLite intero / intero è una divisione intera.
+    final List<Map<String, Object?>> rows = await _db.rawQuery(
+      'SELECT ts / ? AS h, SUM(delta) AS net FROM taps '
+      'WHERE ts >= ? AND ts < ? AND type = ? GROUP BY h',
+      <Object?>[
+        Duration.millisecondsPerHour,
+        start.millisecondsSinceEpoch,
+        end.millisecondsSinceEpoch,
+        TapType.tap.dbValue,
+      ],
+    );
+    return <int, int>{
+      for (final Map<String, Object?> row in rows)
+        row['h']! as int: (row['net'] as int?) ?? 0,
+    };
+  }
+
+  @override
   Future<void> close() => _db.close();
 }
 
@@ -214,6 +246,10 @@ class NoopTapLog implements TapLog {
   @override
   Future<List<DateTime>> incrementTimestampsSince(DateTime since) async =>
       const <DateTime>[];
+
+  @override
+  Future<Map<int, int>> hourlyTapNet(DateTime start, DateTime end) async =>
+      const <int, int>{};
 
   @override
   Future<void> close() async {}
