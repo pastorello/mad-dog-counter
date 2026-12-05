@@ -9,7 +9,7 @@ I suoni citati qui sotto esistono già come file: mappa evento→WAV in `assets/
 0. **REGOLA MADRE — solo su incremento**: nessuna animazione, easter egg o effetto celebrativo scatta MAI su un decremento. Il −1 produce solo il suo feedback base (pulsazione inversa blu + suono) e può *rimuovere* stati attivi (azzera la combo; se rompe una coppia di 8, le cifre tornano normali), mai attivarne. Tutte le condizioni trigger si valutano esclusivamente dopo un +1.
 1. **Coda, non sovrapposizione**: se più eventi scattano sullo stesso tap (es. 239400 è multiplo di 100 e finisce la combo), gli effetti si **accodano in ordine di durata crescente** — prima i corti, per ultimo l'evento più epico che chiude in bellezza.
 2. Il **feedback base del tap** (pulsazione + suono) non va mai in coda: è istantaneo e si somma a tutto.
-3. Gli effetti **persistenti** (lo stato combo, il tilt) non entrano in coda: sono uno stato del display, attivo finché la condizione è vera. (Le tette degli 8 adiacenti erano l'esempio storico: dalla v3 sono una scena una-tantum, vedi §6.)
+3. Gli effetti **persistenti** (lo stato combo, il tilt, la festa del record) non entrano in coda: sono uno stato del display, attivo finché la condizione è vera. (Le tette degli 8 adiacenti erano l'esempio storico: dalla v3 sono una scena una-tantum, vedi §6.)
 4. Durante un effetto in corso i tap **continuano a contare normalmente** — mai bloccare il conteggio per un'animazione.
 5. Ogni effetto è un modulo autonomo (widget/controller dedicato) registrato in un catalogo, per aggiungerne di nuovi facilmente: i baristi produrranno altre idee, garantito.
 6. **Kill switch**: il pulsante panico (vedi FUNCTIONAL_SPEC.md) svuota la coda, ferma animazioni e suoni, azzera combo e stati persistenti, mascherando tutto con un lampo di ~1 s e un **abbaio** (`dog_bark.wav`, v5: è anche il richiamo per i mad dog; il botto `panic_explosion.wav` è rimasto solo all'apoteosi). Ha priorità assoluta su qualsiasi effetto in corso. Il motore effetti deve esporre un metodo `killAll()` chiamabile in ogni istante.
@@ -71,12 +71,17 @@ I suoni citati qui sotto esistono già come file: mappa evento→WAV in `assets/
 - Grafica: due tette stilizzate in stile buffo da cartoon — è un pub, non un sito porno. **Rosa carne** (`kFleshPink`), unica deroga al divieto di rosa della palette: in rosso 186C la battuta non si leggeva (vedi UX_UI_SPEC → Palette).
 - Insieme alla trasformazione parte una salva di **cuoricini** che esplode attorno alle cifre e ricade con la gravità (`lib/ui/effects/hearts_burst.dart`).
 
-### 8. NUOVO RECORD! (v2)
+### 8. RECORD — Let's celebrate! (v5, stato persistente)
+
+Fino alla v4 era «NUOVO RECORD!», un effetto in coda di 4 s: il committente l'ha trovato troppo breve e ha chiesto più festa, con una scritta grossa e invadente che resti un minuto.
 
 - **Trigger**: con un incremento il giornaliero supera il record storico (mezzogiorno→mezzogiorno, vedi FUNCTIONAL_SPEC → Record del giorno). Una volta sola per finestra; il primissimo mad dog del primissimo giorno conta già.
-- **Effetto**: scritta «NUOVO RECORD!» in oro nella fascia alta, alone caldo oro/rosso attorno al numerone, cifre indorate (riuso del `gildDigit` dei fuochi).
-- **Durata**: ~4 s. In coda come gli altri effetti (peso 4000: tra fuochi e strike); NON partecipa all'assorbimento dei multipli — è un evento indipendente come il 67.
-- **Suono**: riuso del giubilo `wake_jubilation.wav` (nessun WAV nuovo).
+- **Effetto**, in due tempi (`lib/ui/effects/record_banner.dart`):
+  1. **presa** (8 s): «RECORD» in Creepster oro, gigante, con «Let's celebrate!» sotto in Oswald Bold, copre **tutto lo schermo** sopra al numerone, che si intravede sotto un velo scuro con l'alone oro/rosso; entrata elastica, la scritta pulsa, due salve di coriandoli dagli angoli bassi (taratura dei fuochi);
+  2. **fascia** (fino al minuto): la scritta si ritira in una riga sola in alto, tra il badge OGGI/RECORD e il numerone, su un fondo scuro filettato d'oro, e **resta ferma**. Il numero torna leggibile mentre si conta. Se parte una combo la fascia scende al 30% di opacità (moltiplicatore e testi stanno nella stessa zona e sono il feedback vivo), poi torna piena.
+- **Durata**: 60 s (`kRecordBannerDuration`), poi sfuma. **Non passa dalla coda** (regola 3): parte subito anche se sullo stesso tap si accodano fuochi o strike, e non li fa aspettare. Panico e apertura del pannello la spengono; la serata non la riaccende.
+- **Livelli**: sopra tilt, effetti in coda, marchio e timbri di Ciommo; sotto panico e ingranaggio. L'intestazione resta nascosta per tutto il minuto. Radice `IgnorePointer`: i tap contano sempre.
+- **Suono**: giubilo `wake_jubilation.wav` subito, botto dei fuochi `fireworks.wav` 0,6 s dopo. Nessun WAV nuovo.
 
 ### 9. TILT (v2, stato persistente)
 

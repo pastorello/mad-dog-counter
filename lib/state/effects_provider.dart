@@ -5,7 +5,8 @@
 /// - regola 1: eventi indipendenti sullo stesso tap si accodano per durata
 ///   crescente, i corti prima, l'epico a chiudere;
 /// - regola 2: il feedback base del tap non entra in coda, è istantaneo;
-/// - regola 3: gli stati persistenti non entrano in coda;
+/// - regola 3: gli stati persistenti non entrano in coda (combo, tilt, la
+///   festa del record);
 /// - regola 4: i tap continuano a contare durante un effetto;
 /// - regola 6: [killAll] ha priorità assoluta.
 library;
@@ -49,6 +50,7 @@ class EffectsState {
     this.idleFaceVisible = false,
     this.idleWaking = false,
     this.tiltActive = false,
+    this.recordBannerActive = false,
   });
 
   /// L'effetto in scena adesso, se c'è.
@@ -82,6 +84,12 @@ class EffectsState {
   /// sotto la scena e contano sempre.
   final bool tiltActive;
 
+  /// La festa del record del giorno è in scena: "RECORD Let's celebrate!"
+  /// per un minuto (v5). Stato persistente come il tilt (regola 3): non
+  /// passa dalla coda, così fuochi o strike accodati sullo stesso tap non la
+  /// fanno aspettare, e i tap continuano a contare sotto la scena.
+  final bool recordBannerActive;
+
   /// Il motore è a riposo. Diverso da [idleFaceVisible]: qui si parla di
   /// effetti in corso, lì di clienti che non ordinano.
   bool get isIdle =>
@@ -98,6 +106,7 @@ class EffectsState {
     bool? idleFaceVisible,
     bool? idleWaking,
     bool? tiltActive,
+    bool? recordBannerActive,
   }) {
     return EffectsState(
       current: clearCurrent ? null : (current ?? this.current),
@@ -109,6 +118,7 @@ class EffectsState {
       idleFaceVisible: idleFaceVisible ?? this.idleFaceVisible,
       idleWaking: idleWaking ?? this.idleWaking,
       tiltActive: tiltActive ?? this.tiltActive,
+      recordBannerActive: recordBannerActive ?? this.recordBannerActive,
     );
   }
 }
@@ -172,6 +182,8 @@ class EffectsEngine {
   Timer? _panicTimer;
   Timer? _idleWakeTimer;
   Timer? _tiltTimer;
+  Timer? _recordBannerTimer;
+  Timer? _recordBannerSfxTimer;
 
   EffectsState get state => _state;
 
@@ -250,11 +262,13 @@ class EffectsEngine {
       _enterTilt();
     }
 
+    // La festa del record: altro stato persistente, acceso subito e fuori
+    // dalla coda. Che parta una volta sola per serata lo garantisce già il
+    // controller del giornaliero (celebratedThisWindow).
+    if (recordSurpassed) _startRecordBanner();
+
     // Regola 1: gli effetti dell'evento entrano in coda già ordinati.
-    final List<EffectKind> triggered = triggersFor(
-      total,
-      dailyRecord: recordSurpassed,
-    );
+    final List<EffectKind> triggered = triggersFor(total);
     if (triggered.isEmpty) return;
 
     _emit(_state.copyWith(queue: <EffectKind>[..._state.queue, ...triggered]));
@@ -307,6 +321,23 @@ class EffectsEngine {
     });
   }
 
+  /// Accende la festa del record per [kRecordBannerDuration]: giubilo
+  /// subito, botto dei fuochi un attimo dopo (solo suoni già nel set).
+  void _startRecordBanner() {
+    _recordBannerTimer?.cancel();
+    _recordBannerSfxTimer?.cancel();
+    _sounds.play(kSfxWakeJubilation);
+    _recordBannerSfxTimer = _schedule(kRecordBannerFireworksDelay, () {
+      _recordBannerSfxTimer = null;
+      _sounds.play(kSfxFireworks);
+    });
+    _emit(_state.copyWith(recordBannerActive: true));
+    _recordBannerTimer = _schedule(kRecordBannerDuration, () {
+      _recordBannerTimer = null;
+      _emit(_state.copyWith(recordBannerActive: false));
+    });
+  }
+
   /// Se non c'è niente in scena, tira su il prossimo dalla coda.
   void _advanceIfIdle() {
     if (_state.current != null || _state.panicking) return;
@@ -349,10 +380,11 @@ class EffectsEngine {
     _combo.reset();
     _idle.reset();
     // Il panico (e l'apertura impostazioni) è anche l'uscita manuale dal
-    // tilt: finestra svuotata e scena giù. Lo stato ricostruito sotto parte
-    // con tiltActive false — ogni campo nuovo va gestito qui esplicitamente.
-    // I dati del record del giorno invece NON si toccano: sono conteggio,
-    // non effetti.
+    // tilt e dalla festa del record: finestra svuotata e scene giù. Lo stato
+    // ricostruito sotto parte con tiltActive e recordBannerActive false —
+    // ogni campo nuovo va gestito qui esplicitamente. I dati del record del
+    // giorno invece NON si toccano: sono conteggio, non effetti (e la festa
+    // spenta non si riaccende: la serata l'ha già avuta).
     _tiltWindow.clear();
     _sounds.stopAll();
 
@@ -363,6 +395,8 @@ class EffectsEngine {
         panicking: !silent,
         killCount: _state.killCount + 1,
         combo: ComboState.idle,
+        tiltActive: false,
+        recordBannerActive: false,
       ),
     );
 
@@ -388,11 +422,15 @@ class EffectsEngine {
     _panicTimer?.cancel();
     _idleWakeTimer?.cancel();
     _tiltTimer?.cancel();
+    _recordBannerTimer?.cancel();
+    _recordBannerSfxTimer?.cancel();
     _currentTimer = null;
     _followUpTimer = null;
     _panicTimer = null;
     _idleWakeTimer = null;
     _tiltTimer = null;
+    _recordBannerTimer = null;
+    _recordBannerSfxTimer = null;
   }
 
   Future<void> dispose() async {

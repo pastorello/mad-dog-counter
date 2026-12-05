@@ -18,7 +18,6 @@ import '../../state/effect_triggers.dart';
 import 'apotheosis_effect.dart';
 import 'fireworks_effect.dart';
 import 'mad_dog_rain_effect.dart';
-import 'record_celebration_effect.dart';
 import 'shake_effect.dart';
 import 'strike_effect.dart';
 
@@ -61,11 +60,6 @@ const Map<EffectKind, EffectSpec> effectCatalog = <EffectKind, EffectSpec>{
     sound: kSfxBowlingRoll,
     followUpSound: kSfxBowlingStrike,
     followUpDelay: kStrikeImpactDelay,
-  ),
-  // Riuso del giubilo del risveglio: nessun WAV nuovo senza il committente.
-  EffectKind.dailyRecord: EffectSpec(
-    duration: kRecordCelebrationDuration,
-    sound: kSfxWakeJubilation,
   ),
   // Le milestone v2: solo suoni riusati dal set esistente.
   EffectKind.madDogRain: EffectSpec(
@@ -115,7 +109,6 @@ const Map<EffectKind, WidgetBuilder> effectOverlays =
     <EffectKind, WidgetBuilder>{
       EffectKind.fireworks: buildFireworksOverlay,
       EffectKind.strike: buildStrikeOverlay,
-      EffectKind.dailyRecord: buildRecordCelebrationOverlay,
       EffectKind.madDogRain: buildMadDogRainOverlay,
       EffectKind.apotheosis: buildApotheosisOverlay,
     };
@@ -125,8 +118,6 @@ const Map<EffectKind, DigitTransform> digitTransforms =
     <EffectKind, DigitTransform>{
       EffectKind.shake67: shakeDigit,
       EffectKind.fireworks: gildDigit,
-      // Le cifre si indorano come coi fuochi: è il riuso, non una svista.
-      EffectKind.dailyRecord: gildDigit,
       EffectKind.madDogRain: gildDigit,
       EffectKind.strike: scatterDigit,
       // Nell'apoteosi le cifre volano come nello strike: riuso dal catalogo.

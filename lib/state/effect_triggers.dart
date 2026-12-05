@@ -19,13 +19,6 @@ enum EffectKind {
   /// Il totale finisce per 67: il numerone trema.
   shake67,
 
-  /// Il giornaliero ha superato il record: NUOVO RECORD! in oro.
-  ///
-  /// Non dipende dal totale ma dal record del giorno: il chiamante lo passa
-  /// a [triggersFor] come flag. È un evento indipendente come lo shake,
-  /// fuori dalla regola di assorbimento dei multipli.
-  dailyRecord,
-
   /// Multiplo di 10.000: la pioggia di Mad Dog (bicchierini fitti in oro).
   madDogRain,
 
@@ -79,7 +72,6 @@ List<int> adjacentEightPairs(int total) {
 int effectWeight(EffectKind kind) => switch (kind) {
   EffectKind.shake67 => 1500,
   EffectKind.fireworks => 3500,
-  EffectKind.dailyRecord => 4000,
   EffectKind.strike => 5500,
   EffectKind.madDogRain => 7000,
   EffectKind.apotheosis => 9000,
@@ -106,17 +98,17 @@ EffectKind? milestoneFor(int total) {
 /// (ANIMATIONS_SPEC → regola 1).
 ///
 /// Applica la **regola di assorbimento** via [milestoneFor]: delle milestone
-/// scatta solo la più rara. Lo shake del 67 e il record del giorno sono
-/// eventi indipendenti e si accodano accanto a lei.
+/// scatta solo la più rara. Lo shake del 67 è un evento indipendente e si
+/// accoda accanto a lei.
 ///
-/// Da chiamare SOLO dopo un incremento. [dailyRecord] dice se con questo tap
-/// il giornaliero ha superato il record (lo sa il chiamante, non il totale).
-List<EffectKind> triggersFor(int total, {bool dailyRecord = false}) {
+/// Il record del giorno NON passa di qui: dalla v5 è una scena persistente
+/// di un minuto (come il tilt, regola 3), accesa dal motore effetti.
+///
+/// Da chiamare SOLO dopo un incremento.
+List<EffectKind> triggersFor(int total) {
   final List<EffectKind> effects = <EffectKind>[];
 
   if (endsWith67(total)) effects.add(EffectKind.shake67);
-
-  if (dailyRecord) effects.add(EffectKind.dailyRecord);
 
   if (milestoneFor(total) case final EffectKind milestone) {
     effects.add(milestone);

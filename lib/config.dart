@@ -782,14 +782,84 @@ const String kPrefsBestDayKey = 'best_day_key';
 /// parte una volta sola per finestra.
 const String kPrefsRecordCelebratedWindow = 'record_celebrated_window';
 
-/// Durata della celebrazione NUOVO RECORD! (in coda come gli altri effetti).
-const Duration kRecordCelebrationDuration = Duration(milliseconds: 4000);
+// La festa del record (v5, "more celebrating" chiesto dal committente): una
+// scena persistente di un minuto, fuori dalla coda come il tilt. Prima
+// invade tutto lo schermo coi coriandoli, poi si ritira in una fascia in alto
+// e lascia leggere il numerone mentre si continua a contare.
 
-/// La scritta della celebrazione, in oro nella fascia alta.
-const String kRecordText = 'NUOVO RECORD!';
+/// Quanto resta a video la scritta del record, in tutto.
+const Duration kRecordBannerDuration = Duration(seconds: 60);
 
-/// Corpo della scritta del record: sopra i testi combo, sotto l'apoteosi.
-const double kRecordTextSize = 120;
+/// La prima fase: la scritta copre tutto lo schermo, numerone compreso.
+const Duration kRecordBannerTakeoverDuration = Duration(seconds: 8);
+
+/// Il passaggio dalla scritta a tutto schermo alla fascia in alto.
+const Duration kRecordBannerRetreatDuration = Duration(milliseconds: 700);
+
+/// L'entrata elastica della scritta, dentro la presa.
+const Duration kRecordBannerEntranceDuration = Duration(milliseconds: 1200);
+
+/// La comparsa del velo e la dissolvenza finale, quando il minuto è finito.
+const Duration kRecordBannerFadeInDuration = Duration(milliseconds: 150);
+const Duration kRecordBannerFadeOutDuration = Duration(milliseconds: 600);
+
+/// Quanto dopo il giubilo parte il botto dei fuochi: due suoni in fila
+/// fanno più festa di uno, e sono entrambi già nel set (nessun WAV nuovo).
+const Duration kRecordBannerFireworksDelay = Duration(milliseconds: 600);
+
+/// Per quanto sparano i coriandoli durante la presa dello schermo. Meno della
+/// presa intera: le ultime salve hanno il tempo di ricadere prima della
+/// ritirata, e il Tab A8 non macina particelle per un minuto.
+const Duration kRecordBannerConfettiDuration = Duration(seconds: 5);
+
+/// Le due righe della scritta, testo esatto del committente.
+const String kRecordBannerTitle = 'RECORD';
+const String kRecordBannerSubtitle = "Let's celebrate!";
+
+/// Corpi di riferimento delle due righe. Il FittedBox li adatta allo spazio
+/// disponibile (tutto schermo prima, fascia poi): contano le proporzioni.
+const double kRecordBannerTitleSize = 300;
+const double kRecordBannerSubtitleSize = 96;
+
+/// Nella fascia le righe diventano una e il sottotitolo cresce, per non
+/// sparire accanto a RECORD.
+const double kRecordBannerInlineSubtitleSize = 150;
+
+/// Velo scuro sopra al numerone durante la presa: il numero si intravede.
+const double kRecordBannerVeilAlpha = 0.72;
+
+/// Durante la presa la scritta lascia questi margini, in frazione dello
+/// schermo, ai lati e sopra/sotto.
+const double kRecordBannerTakeoverInsetX = 0.06;
+const double kRecordBannerTakeoverInsetY = 0.08;
+
+/// La fascia parte sotto al badge del giornaliero (che deve restare
+/// leggibile) e finisce poco sopra il numerone, che comincia a
+/// `(1 - kBigNumberHeightFraction) / 2` dell'altezza.
+const double kRecordBannerBandGap = 10;
+const double kRecordBannerBandBottomFraction = 0.27;
+
+/// Margine laterale della fascia, in pixel.
+const double kRecordBannerBandSideInset = 40;
+
+/// Nella fascia le due righe diventano una: lo spazio tra le parole, in
+/// pixel ai corpi di riferimento (il FittedBox poi scala tutto insieme).
+const double kRecordBannerInlineGap = 60;
+
+/// Il fondo scuro della fascia e i suoi filetti d'oro sopra e sotto.
+const double kRecordBannerBandAlpha = 0.7;
+const double kRecordBannerBandRuleWidth = 2;
+
+/// La pulsazione della scritta durante la presa: ampiezza e battiti al
+/// secondo. Nella fascia la scritta sta ferma (un minuto di animazione
+/// continua costerebbe frame al tablet per niente).
+const double kRecordBannerPulseAmplitude = 0.04;
+const double kRecordBannerPulseHz = 1.5;
+
+/// Con la combo in corso la fascia si fa da parte: moltiplicatore e testi
+/// stanno nella stessa zona alta e sono il feedback vivo del momento.
+const double kRecordBannerComboDimOpacity = 0.3;
+const Duration kRecordBannerComboDimDuration = Duration(milliseconds: 300);
 
 // ---------------------------------------------------------------------------
 // Tilt
