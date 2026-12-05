@@ -52,6 +52,31 @@ void main() {
     );
   });
 
+  group('grafici della demo web', () {
+    Future<AppDependencies> build({required bool isWeb, required bool logOk}) {
+      return buildAppDependencies(
+        openLog: () async =>
+            logOk ? _SumLog(0) : throw Exception('niente sqflite'),
+        createSounds: SilentSoundManager.new,
+        resolveBackupDirectory: () async => null,
+        isWeb: isWeb,
+      );
+    }
+
+    test('nel browser senza log: dati di esempio', () async {
+      expect((await build(isWeb: true, logOk: false)).demoStats, isTrue);
+    });
+
+    test('sul tablet senza log: nessun dato inventato', () async {
+      expect((await build(isWeb: false, logOk: false)).demoStats, isFalse);
+    });
+
+    test('con un log vero: sempre dati veri', () async {
+      expect((await build(isWeb: true, logOk: true)).demoStats, isFalse);
+      expect((await build(isWeb: false, logOk: true)).demoStats, isFalse);
+    });
+  });
+
   group('audio', () {
     test('se non si inizializza, cade su SilentSoundManager', () async {
       final AppDependencies deps = await buildAppDependencies(
@@ -203,6 +228,10 @@ class _SumLog implements TapLog {
   @override
   Future<List<DateTime>> incrementTimestampsSince(DateTime since) async =>
       const <DateTime>[];
+
+  @override
+  Future<Map<int, int>> hourlyTapNet(DateTime start, DateTime end) async =>
+      const <int, int>{};
 
   @override
   Future<void> close() async {}

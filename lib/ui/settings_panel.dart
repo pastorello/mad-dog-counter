@@ -6,7 +6,8 @@
 /// Contenuto volutamente minimale (FUNCTIONAL_SPEC → Pannello impostazioni):
 /// le voci sono solo quelle approvate dal committente — totale, audio, idle,
 /// e i parametri di tilt (soglia, durata, messaggio) aggiunti con le
-/// modifiche v2 (design/mockups/DECISIONS.md).
+/// modifiche v2 (design/mockups/DECISIONS.md), più la videata «Andamento»
+/// coi grafici, chiesta con la v5.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +18,7 @@ import '../config.dart';
 import '../state/counter_provider.dart';
 import '../state/season.dart';
 import '../state/settings_provider.dart';
+import 'stats_view.dart';
 
 class SettingsPanel extends ConsumerStatefulWidget {
   const SettingsPanel({super.key, required this.onClose});
@@ -35,6 +37,10 @@ class _SettingsPanelState extends ConsumerState<SettingsPanel> {
   /// "vecchio → nuovo" invece del campo.
   int? _pendingTotal;
   String? _error;
+
+  /// La videata dei grafici è aperta al posto delle impostazioni. Lo stato
+  /// del pannello (campi compresi) resta qui sotto, pronto al ritorno.
+  bool _statsOpen = false;
 
   @override
   void initState() {
@@ -86,6 +92,17 @@ class _SettingsPanelState extends ConsumerState<SettingsPanel> {
           // totale salvato a ogni avvio.
           orElse: () => ref.read(counterRepositoryProvider).total,
         );
+
+    // I grafici prendono tutto lo schermo: vogliono larghezza, non la
+    // colonna da 560 delle impostazioni.
+    if (_statsOpen) {
+      return Material(
+        color: kBackground,
+        child: SafeArea(
+          child: StatsView(onBack: () => setState(() => _statsOpen = false)),
+        ),
+      );
+    }
 
     // Material e non ColoredBox: i controlli del pannello (l'interruttore
     // audio, i bottoni) dipingono l'ink sul Material più vicino, e un
@@ -209,6 +226,22 @@ class _SettingsPanelState extends ConsumerState<SettingsPanel> {
                         .setTiltMessage(value),
                   ),
                   const SizedBox(height: 32),
+
+                  // I grafici dell'andamento (v5): una videata, non una via
+                  // d'uscita — da lì si torna qui.
+                  OutlinedButton(
+                    onPressed: () => setState(() => _statsOpen = true),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: kTextColor,
+                      side: const BorderSide(color: kSurfaceNavy),
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                    ),
+                    child: const Text(
+                      kSettingsStatsButton,
+                      style: TextStyle(fontSize: 18),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
 
                   // Unico modo per uscire: nessun altro elemento di navigazione.
                   FilledButton(

@@ -95,4 +95,22 @@ void main() {
       );
     });
   });
+
+  group('windowStartOfKey', () {
+    test('è il mezzogiorno del giorno della chiave', () {
+      expect(windowStartOfKey('20261205'), DateTime(2026, 12, 5, 12));
+      expect(windowStartOfKey('20260101'), DateTime(2026, 1, 1, 12));
+    });
+
+    test('è l inversa di dailyWindowKey', () {
+      for (final DateTime t in <DateTime>[
+        DateTime(2026, 12, 5, 21),
+        DateTime(2026, 12, 6, 3),
+        DateTime(2026, 3, 1, 11, 59),
+        DateTime(2026, 10, 25, 2, 30),
+      ]) {
+        expect(windowStartOfKey(dailyWindowKey(t)), windowStartFor(t));
+      }
+    });
+  });
 }

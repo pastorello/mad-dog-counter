@@ -57,6 +57,7 @@ sqflite — tabella taps:
 - **`taps`** è un log append-only, scritto fire-and-forget: se una insert fallisce, il conteggio NON deve risentirne. Le modifiche manuali dal pannello impostazioni entrano come record `type='adjust'` col delta risultante: lo storico resta sommabile.
 - All'avvio, sanity check (implementato in `bootstrap.dart` → `startupLogDiscrepancy`): se `counter_total` e la somma dei delta del log divergono, **fa fede `counter_total`** e la discrepanza finisce nel log di debug. Fire-and-forget, salta i `NoopTapLog`: mai un'attesa sul percorso d'avvio.
 - **Record del giorno (v2)**: la finestra va da mezzogiorno a mezzogiorno locale (`state/daily_window.dart`, funzioni pure). `DailyStatsController` (`state/daily_stats_provider.dart`) parte dalla cache prefs e poi, se il log è reale, ricalcola il netto della finestra con `TapLog.sumOfTapDeltasBetween` (una SUM su `idx_taps_ts`, niente migrazione di schema); il rollover è idempotente per chiave di finestra (timer di mezzogiorno + controllo a ogni tap e all'avvio, la chiave si scrive per ultima). Il tilt riparte dagli incrementi delle ultime 2 ore via `TapLog.incrementTimestampsSince`. Il clock del log è iniettabile (`SqfliteTapLog.open(clock: …)`) per testare le query a intervallo.
+- **Andamento (v5)**: i grafici leggono il log con **una sola query**, `TapLog.hourlyTapNet(start, end)` → `Map<int, int>` dall'ora epoch (`ts / 3600000`) al netto dei `type='tap'` in quell'ora (`GROUP BY` su `idx_taps_ts`, niente migrazione di schema). Le ore epoch sono assolute, quindi a SQLite non serve sapere il fuso: la conversione in ora locale, il confine di mezzogiorno delle serate e il cambio dell'ora li fa Dart, in funzioni pure (`state/tap_stats.dart`) testate indipendentemente dal fuso. L'intervallo è limitato a 12 mesi (`statsRangeStart`): al più ~9000 righe di risultato, anche dopo anni di log. `tapStatsProvider` (`state/tap_stats_provider.dart`, `FutureProvider` autoDispose, nessun retry) legge solo a videata aperta, mai sul percorso di un tap. Nella demo web, dove il log è un `NoopTapLog`, `bootstrap.dart` accende `statsDemoModeProvider` e i grafici usano i dati di esempio deterministici di `state/tap_stats_sample.dart`, etichettati DEMO; la UI non guarda mai `kIsWeb` da sé.
 - **Tilt (v2)**: finestra mobile in memoria (`state/sliding_window.dart`, pura), pilotata da `EffectsEngine` — che resta l'UNICO iscritto a `watchChanges()`: record del giorno e tilt passano da lì dentro, non in parallelo, così l'ordine di esecuzione sullo stesso tap è deterministico.
 
 ## Pattern repository (la porta verso la fase 2)
@@ -104,8 +105,12 @@ lib/
     counter_provider.dart   // Riverpod: totale
     combo_provider.dart     // stato combo (finestra 2s, moltiplicatore)
     effects_provider.dart   // coda effetti/easter egg + kill switch
+    tap_stats.dart          // aggregazioni pure dei grafici (v5)
+    tap_stats_provider.dart // lettura dal log, o dati di esempio nella demo web
   ui/
     counter_screen.dart     // schermata unica
+    settings_panel.dart     // pannello impostazioni
+    stats_view.dart         // videata Andamento (v5), dentro al pannello
     widgets/                // numerone, aree tap, pulsante panico, overlay effetti
     effects/                // un widget/controller per easter egg
   audio/
@@ -120,5 +125,5 @@ docs/
 
 ## Qualità
 
-- Unit test su: logica trigger easter egg (multipli, "finisce per 67", "8 adiacenti"), macchina a stati della combo, coda effetti con ordinamento per durata, kill switch (svuota coda e ferma tutto), clamp a zero, inizializzazione a INITIAL_COUNT, finestra giornaliera (mezzogiorno, DST, idempotenza del rollover), ratchet del record e celebrazione una-per-finestra, finestra mobile del tilt (soglia, svuotamento, seed dal log).
+- Unit test su: logica trigger easter egg (multipli, "finisce per 67", "8 adiacenti"), macchina a stati della combo, coda effetti con ordinamento per durata, kill switch (svuota coda e ferma tutto), clamp a zero, inizializzazione a INITIAL_COUNT, finestra giornaliera (mezzogiorno, DST, idempotenza del rollover), ratchet del record e celebrazione una-per-finestra, finestra mobile del tilt (soglia, svuotamento, seed dal log), aggregazioni dell'andamento (serate a mezzogiorno, ora legale, medie per giorno, mesi).
 - La logica dei trigger deve essere **pura** (funzioni Dart senza dipendenze da storage/UI) proprio per essere testabile.

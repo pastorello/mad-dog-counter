@@ -38,6 +38,10 @@ class _FakeRangeLog implements TapLog {
   Future<List<TapRecord>> dumpAll() async => const <TapRecord>[];
 
   @override
+  Future<Map<int, int>> hourlyTapNet(DateTime start, DateTime end) async =>
+      const <int, int>{};
+
+  @override
   Future<void> close() async {}
 }
 

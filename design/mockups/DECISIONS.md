@@ -84,3 +84,15 @@ troppo poco.
   numero torna leggibile mentre si conta. Scartate: tutto schermo per 60 s, fascia per 60 s.
 - Il vecchio effetto in coda sparisce: la festa è una scena persistente come il tilt.
 
+## 09 · Andamento (v5, 2026-12-05)
+
+Richiesta del committente: «una videata in cui ci sono i grafici dell'andamento dei mad dog»,
+nella schermata delle opzioni.
+
+- Scelti **tutti e quattro** i grafici proposti: serate (ultime 30), stasera ora per ora,
+  media per giorno della settimana, mesi (ultimi 12).
+- Statistiche **locali**, lette dal log del tablet: non anticipano la fase 2 (persistenza
+  online, sito pubblico), che resta fuori.
+- Grafico disegnato a mano, niente pacchetto di charting: palette e font del brand.
+- Nella demo web, senza log, dati di esempio con l'etichetta DEMO: il committente valuta le
+  modifiche lì e altrimenti vedrebbe grafici vuoti.

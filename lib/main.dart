@@ -9,6 +9,7 @@ import 'bootstrap.dart';
 import 'config.dart';
 import 'state/counter_provider.dart';
 import 'state/daily_stats_provider.dart';
+import 'state/tap_stats_provider.dart';
 import 'ui/counter_screen.dart';
 
 Future<void> main() async {
@@ -36,6 +37,7 @@ Future<void> main() async {
         settingsRepositoryProvider.overrideWithValue(deps.settings),
         backupServiceProvider.overrideWithValue(deps.backup),
         dailyStatsControllerProvider.overrideWithValue(deps.dailyStats),
+        statsDemoModeProvider.overrideWithValue(deps.demoStats),
       ],
       child: const MadDogCounterApp(),
     ),

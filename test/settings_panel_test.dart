@@ -5,9 +5,13 @@ import 'package:mad_dog_counter/audio/sound_manager.dart';
 import 'package:mad_dog_counter/config.dart';
 import 'package:mad_dog_counter/data/counter_repository.dart';
 import 'package:mad_dog_counter/data/settings_repository.dart';
+import 'package:mad_dog_counter/data/tap_log.dart';
 import 'package:mad_dog_counter/state/counter_provider.dart';
+import 'package:mad_dog_counter/state/tap_stats_provider.dart';
 import 'package:mad_dog_counter/ui/counter_screen.dart';
 import 'package:mad_dog_counter/ui/settings_panel.dart';
+import 'package:mad_dog_counter/ui/stats_view.dart';
+import 'package:mad_dog_counter/ui/widgets/bar_chart.dart';
 import 'package:mad_dog_counter/ui/widgets/panic_button.dart';
 import 'package:mad_dog_counter/ui/widgets/settings_gear.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -35,8 +39,51 @@ class _SpySounds implements SoundManager {
   Future<void> dispose() async {}
 }
 
+/// Un log finto che risponde solo alla query dei grafici: niente sqflite
+/// vero dentro ai widget test (il suo I/O non avanza nel tempo finto).
+class _ChartLog implements TapLog {
+  _ChartLog(this.byTime);
+
+  final Map<DateTime, int> byTime;
+
+  @override
+  Future<Map<int, int>> hourlyTapNet(DateTime start, DateTime end) async =>
+      <int, int>{
+        for (final MapEntry<DateTime, int> e in byTime.entries)
+          e.key.millisecondsSinceEpoch ~/ Duration.millisecondsPerHour: e.value,
+      };
+
+  @override
+  Future<void> record(int delta, {TapType type = TapType.tap}) async {}
+
+  @override
+  Future<List<TapRecord>> recent({int limit = 100}) async =>
+      const <TapRecord>[];
+
+  @override
+  Future<int> sumOfDeltas() async => 0;
+
+  @override
+  Future<List<TapRecord>> dumpAll() async => const <TapRecord>[];
+
+  @override
+  Future<int> sumOfTapDeltasBetween(DateTime start, DateTime end) async => 0;
+
+  @override
+  Future<List<DateTime>> incrementTimestampsSince(DateTime since) async =>
+      const <DateTime>[];
+
+  @override
+  Future<void> close() async {}
+}
+
 Future<({LocalCounterRepository repo, _Clock clock, _SpySounds sounds})>
-pumpApp(WidgetTester tester, {int total = 100}) async {
+pumpApp(
+  WidgetTester tester, {
+  int total = 100,
+  TapLog? log,
+  bool demo = false,
+}) async {
   SharedPreferences.setMockInitialValues(<String, Object>{
     kPrefsCounterTotal: total,
   });
@@ -52,6 +99,8 @@ pumpApp(WidgetTester tester, {int total = 100}) async {
         settingsRepositoryProvider.overrideWithValue(settings),
         soundManagerProvider.overrideWithValue(sounds),
         clockProvider.overrideWithValue(clock.call),
+        if (log != null) tapLogProvider.overrideWithValue(log),
+        if (demo) statsDemoModeProvider.overrideWithValue(true),
       ],
       child: const MaterialApp(home: CounterScreen()),
     ),
@@ -364,6 +413,160 @@ void main() {
 
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(kPrefsTiltMessage), 'PIANO COI CICCHETTI');
+    });
+  });
+
+  group('andamento', () {
+    // Il clock dei test segna il 1° gennaio 2026 a mezzanotte: la serata
+    // in corso è quella di San Silvestro.
+    _ChartLog someNights() => _ChartLog(<DateTime, int>{
+      DateTime(2025, 12, 26, 22): 40, // venerdì: la serata migliore
+      DateTime(2025, 12, 27, 23): 25,
+      DateTime(2025, 12, 31, 22): 5,
+      DateTime(2025, 12, 31, 23): 12,
+    });
+
+    /// Il tablet di produzione, 1280×800 logici: i grafici vogliono spazio.
+    void useTablet(WidgetTester tester) {
+      tester.view.physicalSize = const Size(1920, 1200);
+      tester.view.devicePixelRatio = 1.5;
+      addTearDown(tester.view.reset);
+    }
+
+    Future<void> openStats(WidgetTester tester) async {
+      await holdGear(tester, kSettingsLongPress);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(kSettingsStatsButton));
+      await tester.tap(find.text(kSettingsStatsButton));
+      await tester.pumpAndSettle();
+    }
+
+    List<BarDatum> bars(WidgetTester tester) =>
+        tester.widget<BarChart>(find.byType(BarChart)).bars;
+
+    testWidgets('si apre dal pannello e Indietro ci riporta', (
+      WidgetTester tester,
+    ) async {
+      useTablet(tester);
+      await pumpApp(tester, log: someNights());
+      await openStats(tester);
+
+      expect(find.byType(StatsView), findsOneWidget);
+      expect(find.text(kStatsTitle), findsOneWidget);
+      expect(find.byType(BarChart), findsOneWidget);
+
+      await tester.tap(find.text(kStatsBack));
+      await tester.pumpAndSettle();
+      expect(find.byType(StatsView), findsNothing);
+      expect(find.text(kSettingsTitle), findsOneWidget);
+    });
+
+    testWidgets('quattro grafici, uno per bottone', (
+      WidgetTester tester,
+    ) async {
+      useTablet(tester);
+      await pumpApp(tester, log: someNights());
+      await openStats(tester);
+
+      expect(bars(tester), hasLength(kStatsNightsCount));
+
+      await tester.tap(find.text(kStatsTabTonight));
+      await tester.pumpAndSettle();
+      expect(bars(tester).map((BarDatum b) => b.label), <String>['22', '23']);
+      expect(bars(tester).map((BarDatum b) => b.value), <num>[5, 12]);
+      expect(bars(tester).last.highlight, isTrue, reason: 'ora di punta');
+
+      await tester.tap(find.text(kStatsTabWeekdays));
+      await tester.pumpAndSettle();
+      expect(bars(tester), hasLength(DateTime.daysPerWeek));
+      expect(
+        bars(tester).singleWhere((BarDatum b) => b.highlight).label,
+        kStatsWeekdayShort[DateTime.friday - DateTime.monday],
+      );
+
+      await tester.tap(find.text(kStatsTabMonths));
+      await tester.pumpAndSettle();
+      expect(bars(tester), hasLength(kStatsMonthsCount));
+      expect(bars(tester).last.value, 82, reason: 'dicembre 2025');
+    });
+
+    testWidgets('la serata record è in oro', (WidgetTester tester) async {
+      useTablet(tester);
+      await pumpApp(tester, log: someNights());
+      await openStats(tester);
+
+      final BarDatum record = bars(tester)
+          .singleWhere((BarDatum b) => b.highlight);
+      expect(record.label, '26/12');
+      expect(record.value, 40);
+      expect(find.text(kStatsNoteRecord), findsOneWidget);
+    });
+
+    testWidgets('senza log sul dispositivo: un messaggio, niente numeri', (
+      WidgetTester tester,
+    ) async {
+      useTablet(tester);
+      await pumpApp(tester);
+      await openStats(tester);
+
+      expect(find.text(kStatsUnavailable), findsOneWidget);
+      expect(find.byType(BarChart), findsNothing);
+      expect(find.text(kStatsDemoBadge), findsNothing);
+    });
+
+    testWidgets('nella demo web: dati di esempio etichettati DEMO', (
+      WidgetTester tester,
+    ) async {
+      useTablet(tester);
+      await pumpApp(tester, demo: true);
+      await openStats(tester);
+
+      expect(find.text(kStatsDemoBadge), findsOneWidget);
+      expect(bars(tester).where((BarDatum b) => b.value > 0), isNotEmpty);
+      expect(
+        bars(tester).where((BarDatum b) => b.highlight),
+        hasLength(1),
+        reason: 'anche nella demo una serata è in oro',
+      );
+    });
+
+    testWidgets(
+      'record più vecchio delle serate mostrate: in oro la migliore',
+      (WidgetTester tester) async {
+        useTablet(tester);
+        await pumpApp(
+          tester,
+          log: _ChartLog(<DateTime, int>{
+            DateTime(2025, 6, 6, 22): 300, // il record, mesi fa
+            DateTime(2025, 12, 20, 23): 18,
+            DateTime(2025, 12, 27, 23): 25, // sabato: la migliore delle 30
+          }),
+        );
+        await openStats(tester);
+
+        final BarDatum best = bars(tester)
+            .singleWhere((BarDatum b) => b.highlight);
+        expect(best.label, '27/12');
+        expect(find.text(kStatsNoteRecord), findsNothing);
+        expect(
+          find.text(kStatsNoteBestNight.replaceAll('{d}', 'sabato 27/12')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('coi grafici aperti i tap non contano', (
+      WidgetTester tester,
+    ) async {
+      useTablet(tester);
+      final r = await pumpApp(tester, total: 100, log: someNights());
+      await openStats(tester);
+
+      final Size size = tester.view.physicalSize / tester.view.devicePixelRatio;
+      r.clock.advance(kTapDebounce * 2);
+      await tester.tapAt(Offset(size.width * 0.8, size.height / 2));
+      await tester.pump();
+      expect(r.repo.total, 100);
     });
   });
 }
