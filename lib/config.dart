@@ -288,8 +288,14 @@ const String kSfxBowlingRoll = '$_sfxDir/bowling_roll.wav';
 /// Multiplo di 1000, parte 2: impatto, birilli e campanella.
 const String kSfxBowlingStrike = '$_sfxDir/bowling_strike.wav';
 
-/// Pulsante panico.
+/// Apice dell'apoteosi (100.000). Fino alla v5 era anche il suono del
+/// pulsante panico, che ora abbaia ([kSfxDogBark]).
 const String kSfxPanicExplosion = '$_sfxDir/panic_explosion.wav';
+
+/// Pulsante panico: un abbaio, richiamo per i mad dog (richiesta del
+/// committente, v5). SEGNAPOSTO sintetizzato da tool/sfx/gen_dog_bark.py:
+/// si sostituisce con una registrazione vera tenendo il nome del file.
+const String kSfxDogBark = '$_sfxDir/dog_bark.wav';
 
 /// Risveglio dopo l'idle. L'idle in se' e' muto per specifica: non deve
 /// disturbare il pub nei momenti calmi.
@@ -307,6 +313,7 @@ const List<String> kAllSfx = <String>[
   kSfxBowlingStrike,
   kSfxPanicExplosion,
   kSfxWakeJubilation,
+  kSfxDogBark,
 ];
 
 /// Quanti player audio tenere in pool. Durante una combo i pop si
