@@ -944,3 +944,121 @@ const int kStatsNightsCount = 30;
 
 /// Quanti mesi nel grafico dei mesi; è anche quanto indietro si legge il log.
 const int kStatsMonthsCount = 12;
+
+// Testi della videata. Stanno qui come tutto il resto della UI (regola
+// d'oro 4).
+const String kSettingsStatsButton = 'Andamento';
+const String kStatsTitle = 'Andamento dei mad dog';
+const String kStatsBack = 'Indietro';
+const String kStatsTabNights = 'Serate';
+const String kStatsTabTonight = 'Stasera';
+const String kStatsTabWeekdays = 'Giorni';
+const String kStatsTabMonths = 'Mesi';
+const String kStatsDemoBadge = 'DEMO — dati di esempio';
+const String kStatsLoading = 'Sto contando…';
+const String kStatsError = 'Non riesco a leggere lo storico dei tap.';
+const String kStatsUnavailable =
+    'Lo storico dei tap non è disponibile su questo dispositivo: '
+    'il contatore funziona, i grafici no.';
+const String kStatsEmpty =
+    'Ancora nessun mad dog da mettere in grafico: torna dopo qualche serata.';
+const String kStatsNoNight = 'Nessun mad dog in questa serata.';
+
+// Didascalie sopra ai grafici. {n} è un numero, {d} una data o un'ora.
+const String kStatsCaptionNights = 'Ultime $kStatsNightsCount serate';
+const String kStatsCaptionTonight = 'Stasera, ora per ora';
+const String kStatsCaptionLastNight = 'Serata di {d}, ora per ora';
+const String kStatsCaptionWeekdays =
+    'Media per serata, per giorno della settimana';
+const String kStatsCaptionMonths = 'Ultimi $kStatsMonthsCount mesi';
+
+// Le note in oro sotto alle didascalie: la barra evidenziata.
+const String kStatsNoteRecord = 'In oro: la serata record';
+const String kStatsNotePeakHour = 'Ora di punta: {d}';
+const String kStatsNoteBestWeekday = 'Il giorno migliore: {d}';
+const String kStatsNoteBestMonth = 'Il mese migliore: {d}';
+
+/// Nomi brevi per le etichette dei grafici, da lunedì a domenica e da
+/// gennaio a dicembre. Niente pacchetto intl per due elenchi fissi.
+const List<String> kStatsWeekdayShort = <String>[
+  'Lun',
+  'Mar',
+  'Mer',
+  'Gio',
+  'Ven',
+  'Sab',
+  'Dom',
+];
+const List<String> kStatsWeekdayLong = <String>[
+  'lunedì',
+  'martedì',
+  'mercoledì',
+  'giovedì',
+  'venerdì',
+  'sabato',
+  'domenica',
+];
+const List<String> kStatsMonthShort = <String>[
+  'Gen',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mag',
+  'Giu',
+  'Lug',
+  'Ago',
+  'Set',
+  'Ott',
+  'Nov',
+  'Dic',
+];
+
+/// La videata occupa tutto lo schermo del tablet: il grafico ha bisogno di
+/// larghezza, non è una colonna di impostazioni da 560.
+const double kStatsPadding = 32;
+const double kStatsTitleSize = 26;
+const double kStatsCaptionSize = 20;
+const double kStatsNoteSize = 16;
+
+// Il grafico a barre.
+const double kChartLabelSize = 14;
+const double kChartValueSize = 18;
+
+/// Spazio riservato sotto alle barre per le etichette e sopra per i valori.
+const double kChartLabelBand = 28;
+const double kChartValueBand = 26;
+
+/// Lo spazio tra una barra e l'altra, in frazione dello slot.
+const double kChartBarGapFraction = 0.25;
+
+/// Raggio degli angoli in cima alle barre.
+const double kChartBarRadius = 4;
+
+/// Quante righe di griglia orizzontali.
+const int kChartGridLines = 4;
+
+/// Con troppe barre le etichette si accavallano: se ne scrive una ogni N.
+/// Il numero sopra la barra compare solo se c'è posto.
+const double kChartMinLabelSpacing = 44;
+const double kChartMinValueSpacing = 30;
+
+// ---------------------------------------------------------------------------
+// Andamento — dati di esempio della demo web
+// ---------------------------------------------------------------------------
+// Nella demo su GitHub Pages il log dei tap non c'è (niente sqflite nel
+// browser): per far vedere i grafici al committente si generano dati finti,
+// deterministici, sempre etichettati DEMO a video. Sul tablet non si usano mai.
+
+/// Seme del generatore: stessi dati a ogni apertura.
+const int kStatsDemoSeed = 6767;
+
+/// Mad dog medi per serata, da lunedì a domenica. Lunedì il pub è chiuso.
+const List<int> kStatsDemoWeekdayBase = <int>[0, 45, 55, 85, 170, 200, 70];
+
+/// Quanto può scostarsi una serata dalla sua media: ±30%.
+const double kStatsDemoJitter = 0.3;
+
+/// Come si distribuisce una serata nelle ore, dalle 18 alle 3: il picco è
+/// tra le 23 e l'una.
+const int kStatsDemoFirstHour = 18;
+const List<int> kStatsDemoHourWeights = <int>[1, 2, 3, 5, 8, 12, 14, 10, 6, 3];

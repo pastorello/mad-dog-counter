@@ -29,6 +29,7 @@ class AppDependencies {
     required this.settings,
     required this.backup,
     required this.dailyStats,
+    this.demoStats = false,
   });
 
   final TapLog log;
@@ -37,6 +38,10 @@ class AppDependencies {
   final SettingsRepository settings;
   final BackupService? backup;
   final DailyStatsController dailyStats;
+
+  /// I grafici dell'andamento mostrano dati di esempio etichettati DEMO:
+  /// succede solo nella demo web, dove il log dei tap non esiste.
+  final bool demoStats;
 }
 
 SoundManager _createDefaultSounds() => AudioPlayersSoundManager();
@@ -70,6 +75,7 @@ Future<AppDependencies> buildAppDependencies({
   Future<SettingsRepository> Function() openSettings = SettingsRepository.open,
   Future<Directory?> Function() resolveBackupDirectory =
       getExternalStorageDirectory,
+  bool isWeb = kIsWeb,
 }) async {
   // Il log e' fire-and-forget: se sqflite non si apre, si conta lo stesso.
   TapLog log;
@@ -141,5 +147,9 @@ Future<AppDependencies> buildAppDependencies({
     settings: settings,
     backup: backup,
     dailyStats: dailyStats,
+    // Nel browser sqflite non c'è e il log è muto: i grafici della demo web
+    // usano dati di esempio. Sul tablet un log muto è un guasto, e i
+    // grafici lo dicono invece di inventare numeri.
+    demoStats: isWeb && log is NoopTapLog,
   );
 }
