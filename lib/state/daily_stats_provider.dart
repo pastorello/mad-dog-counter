@@ -79,16 +79,28 @@ class DailyStatsController {
   /// finestra si ricalcola con una SUM sull'intervallo. Prefs e log sono
   /// entrambi fire-and-forget, ma il log è append-only: più affidabile della
   /// cache quando divergono. Con [NoopTapLog] resta la cache.
+  ///
+  /// Se la finestra salvata non è quella di adesso (primo avvio, o riavvio
+  /// dopo mezzogiorno), la finestra nuova si registra subito: dopo, nessun
+  /// altro lo farebbe, perché [onTapDelta] scrive la chiave solo quando cambia
+  /// rispetto allo stato, che da qui in poi è già quella giusta.
   Future<void> init() async {
     final DateTime now = _clock();
     final String key = dailyWindowKey(now);
+    final bool sameWindow = _settings.dailyWindowKey == key;
     _state = DailyStats(
       windowKey: key,
-      todayCount: _settings.dailyWindowKey == key ? _settings.dailyCount : 0,
+      todayCount: sameWindow ? _settings.dailyCount : 0,
       bestCount: _settings.bestDayCount,
       bestDayKey: _settings.bestDayKey,
       celebratedThisWindow: _settings.recordCelebratedWindow == key,
     );
+    if (!sameWindow) {
+      // Anche lo 0 si scrive: un conteggio di un'altra finestra non deve mai
+      // restare accoppiato alla chiave nuova.
+      _persistCounts();
+      _persistWindow();
+    }
     _emit();
     _armNoonTimer();
 
@@ -197,13 +209,13 @@ class DailyStatsController {
   /// nella finestra appena aperta.
   DailyTapOutcome onTapDelta(int delta) {
     final String key = dailyWindowKey(_clock());
-    if (key != _state.windowKey) {
+    final bool newWindow = key != _state.windowKey;
+    if (newWindow) {
       _state = DailyStats(
         windowKey: key,
         bestCount: _state.bestCount,
         bestDayKey: _state.bestDayKey,
       );
-      _persistWindow();
     }
 
     final DailyStats before = _state;
@@ -215,6 +227,7 @@ class DailyStatsController {
     }
     _state = after;
     _persistCounts();
+    if (newWindow) _persistWindow();
     _emit();
     return DailyTapOutcome(stats: after, recordSurpassed: surpassed);
   }
@@ -229,6 +242,10 @@ class DailyStatsController {
 
   /// La chiave si scrive per ultima: se l'app muore a metà, al riavvio la
   /// chiave vecchia fa semplicemente ripartire il rollover.
+  ///
+  /// Chiunque apra una finestra ([init], [rolloverIfNeeded], il tap a cavallo
+  /// di mezzogiorno in [onTapDelta]) chiama prima [_persistCounts] e poi
+  /// questo.
   void _persistWindow() {
     unawaited(_settings.setDailyWindowKey(_state.windowKey));
   }
