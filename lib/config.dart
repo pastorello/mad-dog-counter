@@ -293,8 +293,8 @@ const String kSfxBowlingStrike = '$_sfxDir/bowling_strike.wav';
 const String kSfxPanicExplosion = '$_sfxDir/panic_explosion.wav';
 
 /// Pulsante panico: un abbaio, richiamo per i mad dog (richiesta del
-/// committente, v5). SEGNAPOSTO sintetizzato da tool/sfx/gen_dog_bark.py:
-/// si sostituisce con una registrazione vera tenendo il nome del file.
+/// committente, v5). Registrazione vera in pubblico dominio (CC0) scelta dal
+/// committente: fonte e lavorazione in assets/sounds/README.md.
 const String kSfxDogBark = '$_sfxDir/dog_bark.wav';
 
 /// Risveglio dopo l'idle. L'idle in se' e' muto per specifica: non deve
