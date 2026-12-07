@@ -512,6 +512,7 @@ void main() {
       expect(find.text(kStatsUnavailable), findsOneWidget);
       expect(find.byType(BarChart), findsNothing);
       expect(find.text(kStatsDemoBadge), findsNothing);
+      expect(find.text(kStatsDemoNotice), findsNothing);
     });
 
     testWidgets('nella demo web: dati di esempio etichettati DEMO', (
@@ -522,6 +523,11 @@ void main() {
       await openStats(tester);
 
       expect(find.text(kStatsDemoBadge), findsOneWidget);
+      expect(
+        find.text(kStatsDemoNotice),
+        findsOneWidget,
+        reason: 'chi usa la versione web al posto dell\'app deve accorgersene',
+      );
       expect(bars(tester).where((BarDatum b) => b.value > 0), isNotEmpty);
       expect(
         bars(tester).where((BarDatum b) => b.highlight),

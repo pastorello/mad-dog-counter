@@ -42,6 +42,18 @@ flutter run
 
 Prima di ogni commit: `dart format lib test` e `flutter analyze` puliti. La CI ricontrolla entrambi e pubblica un APK di debug come artifact, comodo per il sideload sul tablet senza SDK Android in locale.
 
+## Sul tablet del locale: l'app Android, non la demo web
+
+La demo su GitHub Pages serve a far vedere le modifiche al committente: **non è l'app del locale**. Nel browser lo storico dei tap non esiste (niente sqflite), quindi i grafici dell'Andamento mostrano dati di esempio etichettati DEMO, i badge OGGI/RECORD non si ricalcolano dal log e il backup giornaliero non parte. Il totale vive nella memoria del browser: se si cancellano i dati di navigazione, sparisce.
+
+Sul Galaxy Tab va installato l'APK (artifact della CI o `flutter build apk`). Per passare dalla versione web all'app:
+
+1. Leggere il numero sul contatore web e annotarlo **prima** di chiudere o cancellare qualsiasi cosa.
+2. Installare l'APK, aprirlo, pannello impostazioni → «Imposta contatore» → scrivere il numero annotato.
+3. Da quel momento ogni tap finisce nel log e i grafici si riempiono con i dati veri.
+
+Attenzione alla firma: ogni build di debug della CI è firmata con una chiave diversa, quindi un APK nuovo non si installa sopra al vecchio e disinstallare **cancella totale, log e backup**. Per gli aggiornamenti nel locale serve un APK di release firmato sempre con la stessa chiave (`android/key.properties`, vedi `android/app/build.gradle.kts`).
+
 ## Cosa c'è e cosa manca
 
 | | |

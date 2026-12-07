@@ -955,6 +955,13 @@ const String kStatsTabTonight = 'Stasera';
 const String kStatsTabWeekdays = 'Giorni';
 const String kStatsTabMonths = 'Mesi';
 const String kStatsDemoBadge = 'DEMO — dati di esempio';
+
+/// La riga sotto al titolo nella versione web: se qualcuno la usa al posto
+/// dell'app Android (è successo, sul tablet del locale), deve capire subito
+/// che i tap contati nel browser non finiscono in nessun grafico.
+const String kStatsDemoNotice =
+    'Versione web: i tap contati qui non finiscono nei grafici. '
+    'I dati veri ci sono solo nell\'app Android.';
 const String kStatsLoading = 'Sto contando…';
 const String kStatsError = 'Non riesco a leggere lo storico dei tap.';
 const String kStatsUnavailable =
