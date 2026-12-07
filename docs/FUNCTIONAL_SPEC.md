@@ -45,6 +45,7 @@ Contenuto, volutamente minimale (le voci oltre le prime quattro sono le aggiunte
 - **Timbro Ciommo ogni N**: ogni quanti tap di combo piomba il timbro gigante (default 5, da 2 a 20).
 - **Stagione**: il tema del tabellone — Nessuna (default) / Halloween / Natale. Scelta **manuale** (niente automatismo per data); l'elenco è pensato per crescere.
 - **Andamento** (v5): apre la videata dei grafici (vedi sotto). «Indietro» riporta al pannello.
+- **Importa storico (CSV)** (chiesto dal committente il 7/12/2026): solo nella versione web, carica le serate contate prima che il log esistesse. Riepilogo e conferma prima di scrivere; il totale non cambia. Formato e regole in [IMPORT_STORICO.md](IMPORT_STORICO.md).
 - **Chiudi**: unico modo per uscire; nessun altro elemento di navigazione.
 
 Il pannello è pensato per crescere (fase 2: export backup, gestione sync), ma non deve contenere altro oltre alle voci elencate qui.
