@@ -41,7 +41,7 @@ I plugin di Claude Code sono installati **globalmente** e accesi **per progetto*
 
 - Non implementare la fase 2 (persistenza online, sito pubblico, statistiche online): solo predisporre il log tap locale e l'interfaccia repository. Le statistiche **locali** sono un'altra cosa e ci sono già, su richiesta del committente: badge OGGI/RECORD (v2) e videata Andamento (v5), che leggono il log sul tablet.
 - Non implementare il white label (temi configurabili, modalità Dutch/Custom): l'idea è congelata in `docs/WHITE_LABEL.md` e richiede una nuova intervista al committente prima di diventare codice.
-- Non aggiungere autenticazione utente né schermate extra oltre al pannello impostazioni specificato in FUNCTIONAL_SPEC (e non estendere il pannello oltre le voci elencate lì — la lista include le aggiunte approvate dal committente: parametri tilt, intervallo Ciommo, stagione con la v2, Andamento con la v5).
+- Non aggiungere autenticazione utente né schermate extra oltre al pannello impostazioni specificato in FUNCTIONAL_SPEC (e non estendere il pannello oltre le voci elencate lì — la lista include le aggiunte approvate dal committente: parametri tilt, intervallo Ciommo, stagione con la v2, Andamento con la v5, import storico CSV nella versione web).
 - Non usare bianco puro né rosa nella UI (vedi UX_UI_SPEC → palette).
 - Non chiedere conferma per il decremento: è un tap semplice per scelta di prodotto.
 

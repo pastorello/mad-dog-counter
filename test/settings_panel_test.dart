@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mad_dog_counter/audio/sound_manager.dart';
 import 'package:mad_dog_counter/config.dart';
 import 'package:mad_dog_counter/data/counter_repository.dart';
+import 'package:mad_dog_counter/data/prefs_tap_log.dart';
 import 'package:mad_dog_counter/data/settings_repository.dart';
 import 'package:mad_dog_counter/data/tap_log.dart';
 import 'package:mad_dog_counter/state/counter_provider.dart';
@@ -83,6 +85,7 @@ pumpApp(
   int total = 100,
   TapLog? log,
   bool demo = false,
+  List<Override> extra = const <Override>[],
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{
     kPrefsCounterTotal: total,
@@ -101,6 +104,7 @@ pumpApp(
         clockProvider.overrideWithValue(clock.call),
         if (log != null) tapLogProvider.overrideWithValue(log),
         if (demo) statsDemoModeProvider.overrideWithValue(true),
+        ...extra,
       ],
       child: const MaterialApp(home: CounterScreen()),
     ),
@@ -612,4 +616,140 @@ void main() {
       expect(r.repo.total, 100);
     });
   });
+
+  group('import storico CSV', () {
+    const String csv =
+        'data;ora;quanti\n'
+        '21/11/2025;23:15;2\n'
+        '21/11/2025;23:40;1\n'
+        'boh;;\n';
+
+    Future<void> openPanel(WidgetTester tester) async {
+      await holdGear(tester, kSettingsLongPress);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('con un log sqflite (tablet Android) non compare', (
+      WidgetTester tester,
+    ) async {
+      await pumpApp(tester);
+      await openPanel(tester);
+      expect(find.text(kSettingsImportButton), findsNothing);
+    });
+
+    testWidgets('riepilogo, conferma, import e ricarica', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1340, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final _ImportLog log = _ImportLog();
+      int reloads = 0;
+      await pumpApp(
+        tester,
+        log: log,
+        extra: <Override>[
+          textFilePickerProvider.overrideWithValue(() async => csv),
+          pageReloaderProvider.overrideWithValue(() => reloads++),
+        ],
+      );
+      await openPanel(tester);
+
+      await tester.ensureVisible(find.text(kSettingsImportButton));
+      await tester.tap(find.text(kSettingsImportButton));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          kSettingsImportSummary
+              .replaceAll('{taps}', '3')
+              .replaceAll('{nights}', '1')
+              .replaceAll('{first}', '21/11/2025')
+              .replaceAll('{last}', '21/11/2025'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          kSettingsImportBad.replaceAll('{n}', '1').replaceAll('{line}', '4'),
+        ),
+        findsOneWidget,
+      );
+      expect(log.imported, isEmpty, reason: 'niente prima della conferma');
+
+      await tester.ensureVisible(find.text(kSettingsImportConfirm));
+      await tester.tap(find.text(kSettingsImportConfirm));
+      await tester.pumpAndSettle();
+
+      expect(
+        log.imported.fold<int>(0, (int a, TapRecord r) => a + r.delta),
+        0,
+        reason: 'il totale non cambia: i tap sono compensati da un adjust',
+      );
+      expect(reloads, 1);
+    });
+
+    testWidgets('Annulla non scrive niente', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1340, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final _ImportLog log = _ImportLog();
+      await pumpApp(
+        tester,
+        log: log,
+        extra: <Override>[
+          textFilePickerProvider.overrideWithValue(() async => csv),
+          pageReloaderProvider.overrideWithValue(() {}),
+        ],
+      );
+      await openPanel(tester);
+      await tester.ensureVisible(find.text(kSettingsImportButton));
+      await tester.tap(find.text(kSettingsImportButton));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(kSettingsImportCancel));
+      await tester.tap(find.text(kSettingsImportCancel));
+      await tester.pumpAndSettle();
+
+      expect(log.imported, isEmpty);
+      expect(find.text(kSettingsImportButton), findsOneWidget);
+    });
+  });
+}
+
+/// Un log che accetta import e li tiene in memoria.
+class _ImportLog implements HistoryImportableLog {
+  final List<TapRecord> imported = <TapRecord>[];
+
+  @override
+  Future<bool> importRecords(List<TapRecord> records) async {
+    imported.addAll(records);
+    return true;
+  }
+
+  @override
+  Future<void> record(int delta, {TapType type = TapType.tap}) async {}
+
+  @override
+  Future<List<TapRecord>> recent({int limit = 100}) async =>
+      const <TapRecord>[];
+
+  @override
+  Future<int> sumOfDeltas() async => 0;
+
+  @override
+  Future<List<TapRecord>> dumpAll() async => const <TapRecord>[];
+
+  @override
+  Future<int> sumOfTapDeltasBetween(DateTime start, DateTime end) async => 0;
+
+  @override
+  Future<List<DateTime>> incrementTimestampsSince(DateTime since) async =>
+      const <DateTime>[];
+
+  @override
+  Future<Map<int, int>> hourlyTapNet(DateTime start, DateTime end) async =>
+      const <int, int>{};
+
+  @override
+  Future<void> close() async {}
 }
