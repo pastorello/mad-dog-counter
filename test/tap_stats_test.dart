@@ -361,6 +361,15 @@ void main() {
       expect(stats.recordKey, '20250101');
     });
 
+    test('un record a mano senza serata: nessuna barra in oro', () {
+      final TapStats stats = buildTapStats(
+        taps(<DateTime, int>{DateTime(2026, 12, 4, 23): 25}),
+        saturdayNight,
+        recordKeyKnown: true,
+      );
+      expect(stats.recordKey, isNull);
+    });
+
     test('senza tap è vuoto', () {
       final TapStats stats = buildTapStats(const <int, int>{}, saturdayNight);
       expect(stats.isEmpty, isTrue);

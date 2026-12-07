@@ -142,3 +142,30 @@ bool shouldCelebrateRecord(DailyStats before, DailyStats after) =>
 /// festa, se è in scena, va spenta.
 bool recordWithdrawn(DailyStats before, DailyStats after) =>
     before.todayIsRecord && !after.todayIsRecord;
+
+/// Il record delle finestre chiuse ricalcolato serata per serata dal log.
+///
+/// Senza record a mano è la serata migliore sopra zero (a parità vince la
+/// prima, è lei che ha stabilito il record). Con un record impostato a mano
+/// ([manualCount] nella finestra [manualKey]) il valore a mano vale per tutto
+/// il passato: il log da solo non lo conosce, e lo riscriverebbe al ribasso a
+/// ogni avvio. Contano solo le serate da [manualKey] in poi, e solo se lo
+/// superano davvero; in quel caso il record torna ad avere la sua serata.
+({int count, String? key}) priorBestFromNights(
+  Map<String, int> nights, {
+  int? manualCount,
+  String? manualKey,
+}) {
+  final bool manual = manualCount != null && manualKey != null;
+  int bestCount = manual ? manualCount : 0;
+  String? best;
+  final List<String> keys = nights.keys.toList()..sort();
+  for (final String key in keys) {
+    if (manual && key.compareTo(manualKey) < 0) continue;
+    if (nights[key]! > bestCount) {
+      best = key;
+      bestCount = nights[key]!;
+    }
+  }
+  return (count: bestCount, key: best);
+}

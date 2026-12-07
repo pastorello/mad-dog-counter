@@ -45,11 +45,14 @@ final FutureProvider<TapStats> tapStatsProvider = FutureProvider<TapStats>(
     if (demoAllowed && hourly.values.every((int net) => net == 0)) {
       return demo();
     }
+    final DailyStatsController? daily = ref.read(dailyStatsControllerProvider);
     return buildTapStats(
       hourly,
       now,
-      // La stessa serata record del badge OGGI/RECORD.
-      recordKey: ref.read(dailyStatsControllerProvider)?.state.bestDayKey,
+      // La stessa serata record del badge OGGI/RECORD, anche quando non ce
+      // n'è una (il record impostato a mano).
+      recordKey: daily?.state.bestDayKey,
+      recordKeyKnown: daily != null,
     );
   },
   isAutoDispose: true,

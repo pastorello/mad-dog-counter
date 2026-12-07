@@ -132,7 +132,11 @@ class DailyStatsController {
       final Map<String, int> nights = nightlyNet(
         await _log.hourlyTapNet(DateTime.fromMillisecondsSinceEpoch(0), start),
       );
-      final String? priorKey = bestNightKey(nights);
+      final ({int count, String? key}) prior = priorBestFromNights(
+        nights,
+        manualCount: _settings.manualRecordCount,
+        manualKey: _settings.manualRecordKey,
+      );
       // La somma di stasera per ultima, a ridosso dell'assegnazione: i tap
       // arrivati durante la query della storia ci sono già dentro.
       final int fromLog = await _log.sumOfTapDeltasBetween(
@@ -148,8 +152,8 @@ class DailyStatsController {
           DailyStats(
             windowKey: key,
             todayCount: fromLog,
-            priorBestCount: priorKey == null ? 0 : nights[priorKey]!,
-            priorBestDayKey: priorKey,
+            priorBestCount: prior.count,
+            priorBestDayKey: prior.key,
             celebratedThisWindow:
                 celebratedTonight || _state.celebratedThisWindow,
           ),
@@ -287,6 +291,32 @@ class DailyStatsController {
       recordSurpassed: surpassed,
       recordWithdrawn: withdrawn,
     );
+  }
+
+  /// Il record impostato a mano dal pannello: diventa il record delle
+  /// finestre chiuse, senza una serata a cui appartenere. Il pannello non
+  /// accetta un valore sotto il netto di stasera; se arrivasse, stasera
+  /// avrebbe semplicemente il record.
+  ///
+  /// Se stasera la festa era partita e il record nuovo la supera, la festa si
+  /// riarma: ripartirà quando il record verrà battuto davvero.
+  void setManualRecord(int value) {
+    final DailyStats before = _state;
+    final DailyStats next = rearmIfNotRecord(
+      DailyStats(
+        windowKey: before.windowKey,
+        todayCount: before.todayCount,
+        priorBestCount: value,
+        celebratedThisWindow: before.celebratedThisWindow,
+      ),
+    );
+    if (before.celebratedThisWindow && !next.celebratedThisWindow) {
+      unawaited(_settings.clearRecordCelebratedWindow());
+    }
+    _state = next;
+    _persistCounts();
+    unawaited(_settings.setManualRecord(value, next.windowKey));
+    _emit();
   }
 
   /// Si salvano il netto di stasera e il record delle finestre chiuse: il

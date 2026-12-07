@@ -293,10 +293,14 @@ int? peakIndex(List<num> values) {
 ///
 /// [recordKey] è la serata record del badge (il record storico, che può
 /// essere più vecchio dei dati letti); senza, vince la migliore trovata.
+/// Con [recordKeyKnown] il badge ha l'ultima parola anche quando dice
+/// "nessuna serata": è il record impostato a mano, che non ha una serata da
+/// indorare, e la migliore del log non è il record.
 TapStats buildTapStats(
   Map<int, int> hourly,
   DateTime now, {
   String? recordKey,
+  bool recordKeyKnown = false,
   StatsSource source = StatsSource.log,
 }) {
   final Map<String, int> nightly = nightlyNet(hourly);
@@ -308,6 +312,6 @@ TapStats buildTapStats(
     hours: hoursOfNight(hourly, shown),
     weekdays: weekdayAverages(nightly, dailyWindowKey(now)),
     months: monthlyTotals(nightly, now),
-    recordKey: recordKey ?? bestNightKey(nightly),
+    recordKey: recordKeyKnown ? recordKey : recordKey ?? bestNightKey(nightly),
   );
 }

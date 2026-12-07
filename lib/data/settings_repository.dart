@@ -128,6 +128,24 @@ class SettingsRepository {
     }
   }
 
+  /// Il record impostato a mano dal pannello. Null se non è mai stato fatto.
+  int? get manualRecordCount => _prefs.getInt(kPrefsManualRecordCount);
+
+  /// La finestra in cui è stato impostato [manualRecordCount].
+  String? get manualRecordKey => _prefs.getString(kPrefsManualRecordKey);
+
+  /// Prima il numero, poi la chiave: senza la chiave il numero non vale, così
+  /// una scrittura a metà non lascia un record a mano senza la sua finestra.
+  Future<void> setManualRecord(int count, String windowKey) async {
+    try {
+      await _prefs.setInt(kPrefsManualRecordCount, count);
+      await _prefs.setString(kPrefsManualRecordKey, windowKey);
+    } catch (_) {
+      // Il record delle finestre chiuse è già scritto: al peggio il prossimo
+      // ricalcolo dal log non sa del valore a mano.
+    }
+  }
+
   /// La finestra in cui la festa del record è già partita.
   String? get recordCelebratedWindow =>
       _prefs.getString(kPrefsRecordCelebratedWindow);

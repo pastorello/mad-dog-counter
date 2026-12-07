@@ -19,6 +19,7 @@ import '../state/counter_provider.dart';
 import '../state/season.dart';
 import '../state/settings_provider.dart';
 import 'stats_view.dart';
+import 'widgets/record_field.dart';
 
 class SettingsPanel extends ConsumerStatefulWidget {
   const SettingsPanel({super.key, required this.onClose});
@@ -141,6 +142,10 @@ class _SettingsPanelState extends ConsumerState<SettingsPanel> {
                     onConfirm: _confirm,
                     onCancel: () => setState(() => _pendingTotal = null),
                   ),
+                  const SizedBox(height: 24),
+
+                  // Il record della serata migliore, scritto a mano.
+                  const RecordField(),
                   const SizedBox(height: 24),
 
                   SwitchListTile(
