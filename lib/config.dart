@@ -979,6 +979,29 @@ const int kStatsMonthsCount = 12;
 // Testi della videata. Stanno qui come tutto il resto della UI (regola
 // d'oro 4).
 const String kSettingsStatsButton = 'Andamento';
+
+// Import dello storico da CSV (solo dove il log lo permette: la versione
+// web). Formato in docs/IMPORT_STORICO.md.
+const String kSettingsImportButton = 'Importa storico (CSV)';
+const String kSettingsImportSummary =
+    'Nel file: {taps} mad dog in {nights} serate, dal {first} al {last}.';
+const String kSettingsImportSkipped =
+    'Serate già presenti nello storico, saltate: {n}.';
+const String kSettingsImportFuture =
+    'Righe di stasera o nel futuro, saltate: {n}.';
+const String kSettingsImportBad =
+    'Righe non lette: {n} (la prima: riga {line}).';
+const String kSettingsImportTotalUnchanged =
+    'Il totale sul contatore non cambia: questi mad dog ci sono già dentro.';
+const String kSettingsImportConfirm = 'Importa';
+const String kSettingsImportCancel = 'Annulla';
+const String kSettingsImportNothing = 'Nel file non c\'è niente da importare.';
+const String kSettingsImportDone = 'Importati {taps} mad dog. Ricarico…';
+const String kSettingsImportFailed =
+    'Import non riuscito: lo storico è rimasto com\'era.';
+
+/// L'adjust che compensa i tap importati sta un minuto prima del primo.
+const Duration kCsvImportAdjustLead = Duration(minutes: 1);
 const String kStatsTitle = 'Andamento dei mad dog';
 const String kStatsBack = 'Indietro';
 const String kStatsTabNights = 'Serate';

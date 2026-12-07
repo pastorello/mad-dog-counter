@@ -7,7 +7,8 @@
 /// le voci sono solo quelle approvate dal committente — totale, audio, idle,
 /// e i parametri di tilt (soglia, durata, messaggio) aggiunti con le
 /// modifiche v2 (design/mockups/DECISIONS.md), più la videata «Andamento»
-/// coi grafici, chiesta con la v5.
+/// coi grafici, chiesta con la v5, e l'import dello storico da CSV (solo
+/// nella versione web, chiesto dal committente il 7/12/2026).
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -15,11 +16,23 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config.dart';
+import '../data/csv_import.dart';
+import '../data/prefs_tap_log.dart';
+import '../data/tap_log.dart';
 import '../state/counter_provider.dart';
+import '../state/tap_stats.dart';
 import '../state/season.dart';
 import '../state/settings_provider.dart';
+import 'platform/text_file.dart' as platform;
 import 'stats_view.dart';
 import 'widgets/record_field.dart';
+
+/// Il selettore del file da importare e il ricaricamento della pagina dopo
+/// l'import. Provider per poterli sostituire nei test.
+final Provider<Future<String?> Function()> textFilePickerProvider =
+    Provider<Future<String?> Function()>((Ref ref) => platform.pickTextFile);
+final Provider<void Function()> pageReloaderProvider =
+    Provider<void Function()>((Ref ref) => platform.reloadPage);
 
 class SettingsPanel extends ConsumerStatefulWidget {
   const SettingsPanel({super.key, required this.onClose});
@@ -42,6 +55,12 @@ class _SettingsPanelState extends ConsumerState<SettingsPanel> {
   /// La videata dei grafici è aperta al posto delle impostazioni. Lo stato
   /// del pannello (campi compresi) resta qui sotto, pronto al ritorno.
   bool _statsOpen = false;
+
+  /// L'import CSV in attesa di conferma, con le righe non lette del file.
+  CsvImportPlan? _importPlan;
+  List<int> _importBadLines = const <int>[];
+  String? _importMessage;
+  bool _importBusy = false;
 
   @override
   void initState() {
@@ -79,6 +98,59 @@ class _SettingsPanelState extends ConsumerState<SettingsPanel> {
     ref.read(counterActionsProvider).setTotal(value);
     _totalField.clear();
     setState(() => _pendingTotal = null);
+  }
+
+  Future<void> _pickCsv() async {
+    final TapLog log = ref.read(tapLogProvider);
+    if (log is! HistoryImportableLog || _importBusy) return;
+    setState(() {
+      _importBusy = true;
+      _importMessage = null;
+    });
+    try {
+      final String? text = await ref.read(textFilePickerProvider)();
+      if (text == null || !mounted) return;
+      final CsvParseResult parsed = parseTapCsv(text);
+      final DateTime now = ref.read(clockProvider)();
+      final Map<String, int> logged = nightlyNet(
+        await log.hourlyTapNet(
+          DateTime.fromMillisecondsSinceEpoch(0),
+          now.add(const Duration(days: 1)),
+        ),
+      );
+      final CsvImportPlan plan = planCsvImport(
+        rows: parsed.rows,
+        loggedNights: logged,
+        now: now,
+      );
+      if (!mounted) return;
+      setState(() {
+        _importPlan = plan;
+        _importBadLines = parsed.badLines;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _importMessage = kSettingsImportFailed);
+    } finally {
+      if (mounted) setState(() => _importBusy = false);
+    }
+  }
+
+  Future<void> _confirmImport() async {
+    final CsvImportPlan? plan = _importPlan;
+    final TapLog log = ref.read(tapLogProvider);
+    if (plan == null || plan.isEmpty || log is! HistoryImportableLog) return;
+    setState(() => _importBusy = true);
+    final bool ok = await log.importRecords(plan.records);
+    if (!mounted) return;
+    setState(() {
+      _importBusy = false;
+      _importPlan = null;
+      _importMessage = ok
+          ? kSettingsImportDone.replaceAll('{taps}', '${plan.taps}')
+          : kSettingsImportFailed;
+    });
+    // Il record e i grafici si rileggono dal log all'avvio: si riparte.
+    if (ok) ref.read(pageReloaderProvider)();
   }
 
   @override
@@ -232,6 +304,21 @@ class _SettingsPanelState extends ConsumerState<SettingsPanel> {
                   ),
                   const SizedBox(height: 32),
 
+                  // Import dello storico da CSV: solo se il log lo permette
+                  // (la versione web). Sul tablet Android non compare.
+                  if (ref.read(tapLogProvider) is HistoryImportableLog) ...[
+                    _CsvImport(
+                      plan: _importPlan,
+                      badLines: _importBadLines,
+                      message: _importMessage,
+                      busy: _importBusy,
+                      onPick: _pickCsv,
+                      onConfirm: _confirmImport,
+                      onCancel: () => setState(() => _importPlan = null),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
                   // I grafici dell'andamento (v5): una videata, non una via
                   // d'uscita — da lì si torna qui.
                   OutlinedButton(
@@ -267,6 +354,118 @@ class _SettingsPanelState extends ConsumerState<SettingsPanel> {
           ),
         ),
       ),
+    );
+  }
+}
+
+String _dayOf(String key) =>
+    '${key.substring(6, 8)}/${key.substring(4, 6)}/${key.substring(0, 4)}';
+
+/// «Importa storico (CSV)»: il bottone, poi il riepilogo da confermare.
+class _CsvImport extends StatelessWidget {
+  const _CsvImport({
+    required this.plan,
+    required this.badLines,
+    required this.message,
+    required this.busy,
+    required this.onPick,
+    required this.onConfirm,
+    required this.onCancel,
+  });
+
+  final CsvImportPlan? plan;
+  final List<int> badLines;
+  final String? message;
+  final bool busy;
+  final VoidCallback onPick;
+  final VoidCallback onConfirm;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    const TextStyle text = TextStyle(color: kTextColor, fontSize: 16);
+    final CsvImportPlan? current = plan;
+    if (current == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          OutlinedButton(
+            onPressed: busy ? null : onPick,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: kTextColor,
+              side: const BorderSide(color: kSurfaceNavy),
+              padding: const EdgeInsets.symmetric(vertical: 18),
+            ),
+            child: const Text(
+              kSettingsImportButton,
+              style: TextStyle(fontSize: 18),
+            ),
+          ),
+          if (message case final String m) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(m, style: text),
+          ],
+        ],
+      );
+    }
+
+    final List<String> lines = <String>[
+      if (current.isEmpty)
+        kSettingsImportNothing
+      else ...<String>[
+        kSettingsImportSummary
+            .replaceAll('{taps}', '${current.taps}')
+            .replaceAll('{nights}', '${current.nights}')
+            .replaceAll('{first}', _dayOf(current.first!))
+            .replaceAll('{last}', _dayOf(current.last!)),
+        kSettingsImportTotalUnchanged,
+      ],
+      if (current.skippedNights > 0)
+        kSettingsImportSkipped.replaceAll('{n}', '${current.skippedNights}'),
+      if (current.futureRows > 0)
+        kSettingsImportFuture.replaceAll('{n}', '${current.futureRows}'),
+      if (badLines.isNotEmpty)
+        kSettingsImportBad
+            .replaceAll('{n}', '${badLines.length}')
+            .replaceAll('{line}', '${badLines.first}'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (final String line in lines)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(line, style: text),
+          ),
+        const SizedBox(height: 6),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: OutlinedButton(
+                onPressed: busy ? null : onCancel,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: kTextColor,
+                  side: const BorderSide(color: kSurfaceNavy),
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                ),
+                child: const Text(kSettingsImportCancel),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FilledButton(
+                onPressed: busy || current.isEmpty ? null : onConfirm,
+                style: FilledButton.styleFrom(
+                  backgroundColor: kPrimaryRed,
+                  foregroundColor: kTextColor,
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                ),
+                child: const Text(kSettingsImportConfirm),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
