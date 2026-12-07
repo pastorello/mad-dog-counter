@@ -35,8 +35,12 @@ shared_preferences:
   // Record del giorno (v2) — CACHE: quando il log c'è, all'avvio fa fede lui.
   daily_window_key          : string  // YYYYMMDD del mezzogiorno che ha aperto la finestra
   daily_count               : int     // netto della finestra corrente
-  best_day_count            : int     // il record (ratchet: non ridiscende mai)
-  best_day_key              : string  // in che finestra è stato fatto
+  prior_best_count          : int     // il record delle finestre GIÀ CHIUSE (stasera esclusa)
+  prior_best_key            : string  // in che finestra è stato fatto
+                                      // record a video = max(prior_best_count, daily_count netto):
+                                      // le correzioni −1 lo riportano giù. Col log vero si
+                                      // ricalcola all'avvio, serata per serata.
+  best_day_count/best_day_key         // fino alla v5: record al picco. Solo lettura, per migrare.
   record_celebrated_window  : string  // finestra in cui la festa è già partita
   // Tilt (v2) — regolabili dal pannello
   tilt_threshold        : int     // default 100
@@ -125,5 +129,5 @@ docs/
 
 ## Qualità
 
-- Unit test su: logica trigger easter egg (multipli, "finisce per 67", "8 adiacenti"), macchina a stati della combo, coda effetti con ordinamento per durata, kill switch (svuota coda e ferma tutto), clamp a zero, inizializzazione a INITIAL_COUNT, finestra giornaliera (mezzogiorno, DST, idempotenza del rollover), ratchet del record e celebrazione una-per-finestra, finestra mobile del tilt (soglia, svuotamento, seed dal log), aggregazioni dell'andamento (serate a mezzogiorno, ora legale, medie per giorno, mesi).
+- Unit test su: logica trigger easter egg (multipli, "finisce per 67", "8 adiacenti"), macchina a stati della combo, coda effetti con ordinamento per durata, kill switch (svuota coda e ferma tutto), clamp a zero, inizializzazione a INITIAL_COUNT, finestra giornaliera (mezzogiorno, DST, idempotenza del rollover), record al netto delle correzioni e celebrazione una-per-finestra (ritirata e riarmata se una correzione toglie il record), finestra mobile del tilt (soglia, svuotamento, seed dal log), aggregazioni dell'andamento (serate a mezzogiorno, ora legale, medie per giorno, mesi).
 - La logica dei trigger deve essere **pura** (funzioni Dart senza dipendenze da storage/UI) proprio per essere testabile.
