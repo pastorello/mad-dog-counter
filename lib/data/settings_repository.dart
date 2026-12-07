@@ -81,22 +81,35 @@ class SettingsRepository {
     }
   }
 
-  /// Il record storico e la finestra in cui è stato fatto.
-  int get bestDayCount => _prefs.getInt(kPrefsBestDayCount) ?? 0;
+  /// Il record storico come lo salvavano le versioni fino alla v5 (stasera
+  /// compresa, al picco). Solo lettura: serve a migrare a [priorBestCount].
+  int get legacyBestDayCount => _prefs.getInt(kPrefsBestDayCount) ?? 0;
 
-  Future<void> setBestDayCount(int value) async {
+  String? get legacyBestDayKey => _prefs.getString(kPrefsBestDayKey);
+
+  /// Il record delle finestre già chiuse. Null se non è mai stato scritto:
+  /// installazione nuova, o aggiornamento da una versione che salvava solo il
+  /// record al picco.
+  int? get priorBestCount => _prefs.getInt(kPrefsPriorBestCount);
+
+  Future<void> setPriorBestCount(int value) async {
     try {
-      await _prefs.setInt(kPrefsBestDayCount, value);
+      await _prefs.setInt(kPrefsPriorBestCount, value);
     } catch (_) {
       // idem
     }
   }
 
-  String? get bestDayKey => _prefs.getString(kPrefsBestDayKey);
+  String? get priorBestKey => _prefs.getString(kPrefsPriorBestKey);
 
-  Future<void> setBestDayKey(String value) async {
+  /// Null cancella: il log può dire che nessuna finestra chiusa ha un record.
+  Future<void> setPriorBestKey(String? value) async {
     try {
-      await _prefs.setString(kPrefsBestDayKey, value);
+      if (value == null) {
+        await _prefs.remove(kPrefsPriorBestKey);
+      } else {
+        await _prefs.setString(kPrefsPriorBestKey, value);
+      }
     } catch (_) {
       // idem
     }
@@ -111,6 +124,16 @@ class SettingsRepository {
       await _prefs.setString(kPrefsRecordCelebratedWindow, value);
     } catch (_) {
       // Al peggio si festeggia due volte: un dramma sopportabile.
+    }
+  }
+
+  /// La festa del record si riarma: una correzione ha tolto il record alla
+  /// finestra in corso.
+  Future<void> clearRecordCelebratedWindow() async {
+    try {
+      await _prefs.remove(kPrefsRecordCelebratedWindow);
+    } catch (_) {
+      // Al peggio la festa non riparte stasera.
     }
   }
 

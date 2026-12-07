@@ -12,10 +12,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// IMPLEMENTA TapLog invece di estendere [NoopTapLog] di proposito: il
 /// controller tratta i Noop come "nessun log" e deve invece credere a questo.
 class _FakeRangeLog implements TapLog {
-  _FakeRangeLog({this.sum = 0, this.increments = const <DateTime>[]});
+  _FakeRangeLog({
+    this.sum = 0,
+    this.increments = const <DateTime>[],
+    this.hourly = const <int, int>{},
+  });
 
   int sum;
   List<DateTime> increments;
+
+  /// Il netto ora per ora della storia: da qui il controller ricalcola il
+  /// record delle finestre chiuse.
+  Map<int, int> hourly;
 
   @override
   Future<int> sumOfTapDeltasBetween(DateTime start, DateTime end) async => sum;
@@ -39,7 +47,7 @@ class _FakeRangeLog implements TapLog {
 
   @override
   Future<Map<int, int>> hourlyTapNet(DateTime start, DateTime end) async =>
-      const <int, int>{};
+      hourly;
 
   @override
   Future<void> close() async {}
@@ -227,6 +235,7 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{
         kPrefsDailyWindowKey: '20261124',
         kPrefsDailyCount: 42,
+        kPrefsPriorBestCount: 0,
       });
       final _RecordingSettings settings = _RecordingSettings(
         await SharedPreferences.getInstance(),
@@ -294,6 +303,174 @@ void main() {
       expect(timers.map((t) => t.delay), contains(const Duration(hours: 15)));
       await c.dispose();
     });
+  });
+
+  group('record al netto (correzioni)', () {
+    // Il caso del committente: a 40 col record a 40, cinque cicchetti per
+    // prova e poi tolti. Il record della giornata non resta 45.
+    Future<SettingsRepository> a40() => settingsWith(<String, Object>{
+      kPrefsDailyWindowKey: '20261124',
+      kPrefsDailyCount: 40,
+      kPrefsPriorBestCount: 40,
+      kPrefsPriorBestKey: '20261101',
+    });
+
+    test(
+      '+5 e -5: il record torna quello di prima, anche dopo un riavvio',
+      () async {
+        final SettingsRepository settings = await a40();
+        final DailyStatsController c = buildController(settings: settings);
+        await c.init();
+        for (int i = 0; i < 5; i++) {
+          c.onTapDelta(1);
+        }
+        expect(c.state.bestCount, 45);
+        for (int i = 0; i < 5; i++) {
+          c.onTapDelta(-1);
+        }
+        expect(c.state.todayCount, 40);
+        expect(c.state.bestCount, 40);
+        expect(c.state.bestDayKey, '20261101');
+        await Future<void>.delayed(Duration.zero);
+        await c.dispose();
+
+        final SharedPreferences prefs = await SharedPreferences.getInstance();
+        await prefs.reload();
+        final DailyStatsController again = buildController(
+          settings: SettingsRepository(prefs),
+        );
+        await again.init();
+        expect(again.state.bestCount, 40);
+        expect(again.state.bestDayKey, '20261101');
+        await again.dispose();
+      },
+    );
+
+    test('la festa per un record annullato si ritira e si riarma', () async {
+      final SettingsRepository settings = await a40();
+      final DailyStatsController c = buildController(settings: settings);
+      await c.init();
+
+      expect(c.onTapDelta(1).recordSurpassed, isTrue); // 41
+      await Future<void>.delayed(Duration.zero);
+      expect(settings.recordCelebratedWindow, '20261124');
+
+      final DailyTapOutcome back = c.onTapDelta(-1); // 40
+      expect(back.recordWithdrawn, isTrue);
+      await Future<void>.delayed(Duration.zero);
+      expect(settings.recordCelebratedWindow, isNull);
+
+      expect(c.onTapDelta(1).recordSurpassed, isTrue, reason: 'record vero');
+      await c.dispose();
+    });
+
+    test('a mezzogiorno la serata entra nel record al netto', () async {
+      final SettingsRepository settings = await a40();
+      final DailyStatsController c = buildController(settings: settings);
+      await c.init();
+      c.onTapDelta(1);
+      c.onTapDelta(1); // 42
+      c.onTapDelta(-1); // 41: chiude a 41, non a 42
+
+      now = DateTime(2026, 11, 25, 12, 5);
+      await c.rolloverIfNeeded();
+      expect(c.state.priorBestCount, 41);
+      expect(c.state.priorBestDayKey, '20261124');
+
+      // E il giorno dopo una correzione non lo intacca più.
+      c.onTapDelta(-1);
+      expect(c.state.bestCount, 41);
+      await c.dispose();
+    });
+
+    test('aggiornamento: il record al picco delle versioni vecchie resta '
+        'finché manca il log', () async {
+      final SettingsRepository settings = await settingsWith(<String, Object>{
+        kPrefsDailyWindowKey: '20261124',
+        kPrefsDailyCount: 40,
+        kPrefsBestDayCount: 45,
+        kPrefsBestDayKey: '20261124',
+      });
+      final DailyStatsController c = buildController(settings: settings);
+      await c.init();
+      expect(c.state.bestCount, 45, reason: 'mai perdere un record vero');
+      await Future<void>.delayed(Duration.zero);
+      expect(settings.priorBestCount, 45, reason: 'migrato subito');
+      await c.dispose();
+    });
+
+    test(
+      'col log vero il record si ricalcola al netto, serata per serata',
+      () async {
+        // Il record rimasto a 45 col bug: il log dice che la serata migliore
+        // chiusa è il 1/11 con 38, e stasera si è a 40 netti.
+        final SettingsRepository settings = await settingsWith(<String, Object>{
+          kPrefsDailyWindowKey: '20261124',
+          kPrefsDailyCount: 40,
+          kPrefsBestDayCount: 45,
+          kPrefsBestDayKey: '20261124',
+          kPrefsRecordCelebratedWindow: '20261124',
+        });
+        int hourOf(DateTime t) =>
+            t.millisecondsSinceEpoch ~/ Duration.millisecondsPerHour;
+        final DailyStatsController c = buildController(
+          settings: settings,
+          log: _FakeRangeLog(
+            sum: 40,
+            hourly: <int, int>{
+              hourOf(DateTime(2026, 11, 1, 22)): 30,
+              hourOf(DateTime(2026, 11, 2, 1)): 8, // stessa serata, dopo le 24
+              hourOf(DateTime(2026, 11, 10, 22)): 20,
+            },
+          ),
+        );
+        await c.init();
+
+        expect(c.state.priorBestCount, 38);
+        expect(c.state.priorBestDayKey, '20261101');
+        expect(c.state.bestCount, 40);
+        expect(c.state.bestDayKey, '20261124');
+        expect(c.state.celebratedThisWindow, isTrue, reason: '40 > 38');
+        await Future<void>.delayed(Duration.zero);
+        expect(settings.priorBestCount, 38);
+        await c.dispose();
+      },
+    );
+
+    test(
+      'se il ricalcolo toglie il record a stasera, la festa si riarma',
+      () async {
+        final SettingsRepository settings = await settingsWith(<String, Object>{
+          kPrefsDailyWindowKey: '20261124',
+          kPrefsDailyCount: 40,
+          kPrefsBestDayCount: 45,
+          kPrefsBestDayKey: '20261124',
+          kPrefsRecordCelebratedWindow: '20261124',
+        });
+        final DailyStatsController c = buildController(
+          settings: settings,
+          log: _FakeRangeLog(
+            sum: 40,
+            hourly: <int, int>{
+              DateTime(2026, 11, 1, 22).millisecondsSinceEpoch ~/
+                      Duration.millisecondsPerHour:
+                  42,
+            },
+          ),
+        );
+        await c.init();
+
+        expect(c.state.bestCount, 42);
+        expect(c.state.bestDayKey, '20261101');
+        expect(c.state.celebratedThisWindow, isFalse);
+        await Future<void>.delayed(Duration.zero);
+        expect(settings.recordCelebratedWindow, isNull);
+        expect(c.onTapDelta(1).recordSurpassed, isFalse); // 41
+        expect(c.onTapDelta(1).recordSurpassed, isFalse); // 42 pari
+        expect(c.onTapDelta(1).recordSurpassed, isTrue); // 43
+        await c.dispose();
+      },
+    );
   });
 
   group('onTapDelta', () {
@@ -365,7 +542,7 @@ void main() {
 
         expect(c.state.windowKey, '20261125');
         expect(c.state.todayCount, 1);
-        expect(c.state.bestCount, 1, reason: 'il ratchet di ieri resta');
+        expect(c.state.bestCount, 1, reason: 'il record di ieri resta');
         await Future<void>.delayed(Duration.zero);
         expect(settings.dailyWindowKey, '20261125');
         expect(settings.dailyCount, 1);

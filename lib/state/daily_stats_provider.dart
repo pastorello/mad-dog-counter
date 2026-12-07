@@ -23,17 +23,26 @@ import '../data/settings_repository.dart';
 import '../data/tap_log.dart';
 import 'daily_stats.dart';
 import 'daily_window.dart';
+import 'tap_stats.dart';
 
 /// Cosa è successo al record dopo un tap, per chi deve reagire (il motore
 /// effetti accoda la celebrazione).
 class DailyTapOutcome {
-  const DailyTapOutcome({required this.stats, required this.recordSurpassed});
+  const DailyTapOutcome({
+    required this.stats,
+    required this.recordSurpassed,
+    this.recordWithdrawn = false,
+  });
 
   final DailyStats stats;
 
   /// Con questo tap il record è stato superato per la prima volta nella
   /// finestra: parte la festa RECORD — Let's celebrate!.
   final bool recordSurpassed;
+
+  /// Con questa correzione −1 la finestra in corso ha perso il record: era
+  /// un errore di conteggio, la festa se è in scena va spenta.
+  final bool recordWithdrawn;
 }
 
 class DailyStatsController {
@@ -78,7 +87,8 @@ class DailyStatsController {
   /// poi — se il log sqflite è vero — **il log vince**: il conteggio della
   /// finestra si ricalcola con una SUM sull'intervallo. Prefs e log sono
   /// entrambi fire-and-forget, ma il log è append-only: più affidabile della
-  /// cache quando divergono. Con [NoopTapLog] resta la cache.
+  /// cache quando divergono. Con [NoopTapLog] resta la cache. Dal log si
+  /// ricalcola anche il record delle finestre chiuse, serata per serata.
   ///
   /// Se la finestra salvata non è quella di adesso (primo avvio, o riavvio
   /// dopo mezzogiorno), la finestra nuova si registra subito: dopo, nessun
@@ -87,15 +97,20 @@ class DailyStatsController {
   Future<void> init() async {
     final DateTime now = _clock();
     final String key = dailyWindowKey(now);
-    final bool sameWindow = _settings.dailyWindowKey == key;
-    _state = DailyStats(
-      windowKey: key,
-      todayCount: sameWindow ? _settings.dailyCount : 0,
-      bestCount: _settings.bestDayCount,
-      bestDayKey: _settings.bestDayKey,
-      celebratedThisWindow: _settings.recordCelebratedWindow == key,
-    );
-    if (!sameWindow) {
+    final String? savedKey = _settings.dailyWindowKey;
+    final bool sameWindow = savedKey == key;
+    final bool migrating = _settings.priorBestCount == null;
+    final DailyStats saved = _savedStats(savedKey ?? key);
+    // Una finestra salvata che non è quella di adesso si chiude: il suo netto
+    // entra nel record delle finestre chiuse.
+    _state = sameWindow ? rearmIfNotRecord(saved) : saved.openNext(key);
+    // Stasera la festa è partita? Lo dicono le prefs, anche se col record
+    // delle prefs non tornerebbe: il ricalcolo dal log può ridarle ragione.
+    final bool celebratedTonight = sameWindow && saved.celebratedThisWindow;
+    if (celebratedTonight && !_state.celebratedThisWindow) {
+      unawaited(_settings.clearRecordCelebratedWindow());
+    }
+    if (!sameWindow || migrating) {
       // Anche lo 0 si scrive: un conteggio di un'altra finestra non deve mai
       // restare accoppiato alla chiave nuova.
       _persistCounts();
@@ -110,25 +125,47 @@ class DailyStatsController {
     }
 
     try {
+      final DateTime start = windowStartFor(now);
+      // Il record delle finestre chiuse si ricalcola anche lui dal log, serata
+      // per serata al netto: ripara i record rimasti al picco con le versioni
+      // che non li facevano scendere dopo una correzione.
+      final Map<String, int> nights = nightlyNet(
+        await _log.hourlyTapNet(DateTime.fromMillisecondsSinceEpoch(0), start),
+      );
+      final String? priorKey = bestNightKey(nights);
+      // La somma di stasera per ultima, a ridosso dell'assegnazione: i tap
+      // arrivati durante la query della storia ci sono già dentro.
       final int fromLog = await _log.sumOfTapDeltasBetween(
-        windowStartFor(now),
+        start,
         // Non "now": tra la lettura dell'orologio e la query possono essere
         // arrivati tap. Un orizzonte largo prende anche quelli.
         now.add(const Duration(days: 1)),
       );
       // Il mondo può essere cambiato durante l'await: si aggiorna solo se la
-      // finestra è ancora quella, e si riapplica il ratchet del record.
-      if (_state.windowKey == key && _state.todayCount != fromLog) {
-        DailyStats next = _state.copyWith(todayCount: fromLog);
-        if (next.todayCount > next.bestCount) {
-          next = next.copyWith(
-            bestCount: next.todayCount,
-            bestDayKey: next.windowKey,
-          );
+      // finestra è ancora quella.
+      if (_state.windowKey == key) {
+        final DailyStats next = rearmIfNotRecord(
+          DailyStats(
+            windowKey: key,
+            todayCount: fromLog,
+            priorBestCount: priorKey == null ? 0 : nights[priorKey]!,
+            priorBestDayKey: priorKey,
+            celebratedThisWindow:
+                celebratedTonight || _state.celebratedThisWindow,
+          ),
+        );
+        if (next != _state) {
+          if (next.celebratedThisWindow != _state.celebratedThisWindow) {
+            unawaited(
+              next.celebratedThisWindow
+                  ? _settings.setRecordCelebratedWindow(key)
+                  : _settings.clearRecordCelebratedWindow(),
+            );
+          }
+          _state = next;
+          _persistCounts();
+          _emit();
         }
-        _state = next;
-        _persistCounts();
-        _emit();
       }
     } catch (_) {
       // La cache prefs resta in carica.
@@ -141,6 +178,29 @@ class DailyStatsController {
     } catch (_) {
       _completeSeed(const <DateTime>[]);
     }
+  }
+
+  /// La finestra [savedKey] come l'hanno lasciata le prefs.
+  ///
+  /// Le versioni fino alla v5 salvavano solo il record al picco, stasera
+  /// compresa, e da lì il record di prima non si ricava più. Per non perdere
+  /// mai un record vero, quello al picco fa da record delle finestre chiuse;
+  /// col log vero si ricalcola giusto subito dopo.
+  DailyStats _savedStats(String savedKey) {
+    final int priorCount =
+        _settings.priorBestCount ?? _settings.legacyBestDayCount;
+    final String? priorKey = _settings.priorBestCount != null
+        ? _settings.priorBestKey
+        : _settings.legacyBestDayKey;
+    return DailyStats(
+      windowKey: savedKey,
+      todayCount: _settings.dailyWindowKey == savedKey
+          ? _settings.dailyCount
+          : 0,
+      priorBestCount: priorCount,
+      priorBestDayKey: priorKey,
+      celebratedThisWindow: _settings.recordCelebratedWindow == savedKey,
+    );
   }
 
   void _completeSeed(List<DateTime> seed) {
@@ -160,7 +220,8 @@ class DailyStatsController {
   /// timer, controllo d'avvio e tap possono sovrapporsi senza doppia
   /// chiusura, perché la chiave confrontata è l'unico lucchetto.
   ///
-  /// Il best non si tocca: col ratchet in linea è già aggiornato.
+  /// Il netto della finestra che si chiude entra nel record delle finestre
+  /// chiuse ([DailyStats.openNext]).
   Future<void> rolloverIfNeeded() async {
     if (_rolling) return;
     final String key = dailyWindowKey(_clock());
@@ -185,12 +246,7 @@ class DailyStatsController {
       // Qualcuno (il ramo sincrono di [onTapDelta]) può aver già chiuso
       // durante l'await: in quel caso lo stato è più fresco di noi.
       if (dailyWindowKey(_clock()) != _state.windowKey) {
-        _state = DailyStats(
-          windowKey: key,
-          todayCount: today,
-          bestCount: _state.bestCount,
-          bestDayKey: _state.bestDayKey,
-        );
+        _state = _state.openNext(key, todayCount: today);
         _persistCounts();
         _persistWindow();
         _emit();
@@ -210,34 +266,35 @@ class DailyStatsController {
   DailyTapOutcome onTapDelta(int delta) {
     final String key = dailyWindowKey(_clock());
     final bool newWindow = key != _state.windowKey;
-    if (newWindow) {
-      _state = DailyStats(
-        windowKey: key,
-        bestCount: _state.bestCount,
-        bestDayKey: _state.bestDayKey,
-      );
-    }
+    if (newWindow) _state = _state.openNext(key);
 
     final DailyStats before = _state;
     DailyStats after = applyTapDelta(before, delta);
     final bool surpassed = delta > 0 && shouldCelebrateRecord(before, after);
+    final bool withdrawn = delta < 0 && recordWithdrawn(before, after);
     if (surpassed) {
       after = after.copyWith(celebratedThisWindow: true);
       unawaited(_settings.setRecordCelebratedWindow(after.windowKey));
+    } else if (before.celebratedThisWindow && !after.celebratedThisWindow) {
+      unawaited(_settings.clearRecordCelebratedWindow());
     }
     _state = after;
     _persistCounts();
     if (newWindow) _persistWindow();
     _emit();
-    return DailyTapOutcome(stats: after, recordSurpassed: surpassed);
+    return DailyTapOutcome(
+      stats: after,
+      recordSurpassed: surpassed,
+      recordWithdrawn: withdrawn,
+    );
   }
 
+  /// Si salvano il netto di stasera e il record delle finestre chiuse: il
+  /// record a video si ricava da questi due, e non può restare al picco.
   void _persistCounts() {
     unawaited(_settings.setDailyCount(_state.todayCount));
-    unawaited(_settings.setBestDayCount(_state.bestCount));
-    if (_state.bestDayKey case final String bestKey) {
-      unawaited(_settings.setBestDayKey(bestKey));
-    }
+    unawaited(_settings.setPriorBestCount(_state.priorBestCount));
+    unawaited(_settings.setPriorBestKey(_state.priorBestDayKey));
   }
 
   /// La chiave si scrive per ultima: se l'app muore a metà, al riavvio la

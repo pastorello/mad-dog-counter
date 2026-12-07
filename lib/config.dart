@@ -774,9 +774,17 @@ const String kPrefsDailyWindowKey = 'daily_window_key';
 /// Chiave prefs del conteggio della finestra corrente (netto delle correzioni).
 const String kPrefsDailyCount = 'daily_count';
 
-/// Chiavi prefs del record storico: quanti mad dog e in che finestra.
+/// Chiavi prefs del record storico come lo scrivevano le versioni fino alla
+/// v5: stasera compresa, al picco. Si leggono solo per migrare al record
+/// delle finestre chiuse ([kPrefsPriorBestCount]); non si scrivono più.
 const String kPrefsBestDayCount = 'best_day_count';
 const String kPrefsBestDayKey = 'best_day_key';
+
+/// Chiavi prefs del record delle finestre già chiuse, senza quella in corso:
+/// quanti mad dog e in che finestra. Il record a video è il migliore tra
+/// questo e il netto di stasera, così le correzioni −1 lo riportano giù.
+const String kPrefsPriorBestCount = 'prior_best_count';
+const String kPrefsPriorBestKey = 'prior_best_key';
 
 /// Chiave prefs della finestra in cui si è già celebrato il record: la festa
 /// parte una volta sola per finestra.

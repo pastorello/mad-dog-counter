@@ -227,6 +227,10 @@ class EffectsEngine {
         recordSurpassed: daily?.recordSurpassed ?? false,
       );
     } else {
+      // Una correzione che toglie il record a stasera spegne la festa: era
+      // partita per un errore di conteggio. Spegnere non è un effetto, quindi
+      // la regola 0 (effetti solo su incremento) resta intatta.
+      if (daily?.recordWithdrawn ?? false) _stopRecordBanner();
       _onDecrement(change.total);
     }
   }
@@ -336,6 +340,18 @@ class EffectsEngine {
       _recordBannerTimer = null;
       _emit(_state.copyWith(recordBannerActive: false));
     });
+  }
+
+  /// Spegne la festa del record, se è in scena (e il botto, se deve ancora
+  /// arrivare).
+  void _stopRecordBanner() {
+    _recordBannerTimer?.cancel();
+    _recordBannerSfxTimer?.cancel();
+    _recordBannerTimer = null;
+    _recordBannerSfxTimer = null;
+    if (_state.recordBannerActive) {
+      _emit(_state.copyWith(recordBannerActive: false));
+    }
   }
 
   /// Se non c'è niente in scena, tira su il prossimo dalla coda.
