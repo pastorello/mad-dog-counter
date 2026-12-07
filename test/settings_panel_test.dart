@@ -530,6 +530,24 @@ void main() {
       );
     });
 
+    testWidgets('nel browser con dei tap nel log: dati veri, niente DEMO', (
+      WidgetTester tester,
+    ) async {
+      useTablet(tester);
+      await pumpApp(
+        tester,
+        demo: true,
+        log: _ChartLog(<DateTime, int>{DateTime(2025, 12, 27, 23): 25}),
+      );
+      await openStats(tester);
+
+      expect(find.text(kStatsDemoBadge), findsNothing);
+      expect(
+        bars(tester).where((BarDatum b) => b.value > 0).map((b) => b.value),
+        <num>[25],
+      );
+    });
+
     testWidgets(
       'record più vecchio delle serate mostrate: in oro la migliore',
       (WidgetTester tester) async {

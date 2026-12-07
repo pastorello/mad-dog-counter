@@ -56,6 +56,19 @@ class SettingsRepository {
     }
   }
 
+  /// L'id della stima delle serate passate già caricata nel log (vedi
+  /// `history_seed.dart`). Null se non ce n'è mai stata una.
+  String? get historyEstimateId => _prefs.getString(kPrefsHistoryEstimateId);
+
+  Future<void> setHistoryEstimateId(String value) async {
+    try {
+      await _prefs.setString(kPrefsHistoryEstimateId, value);
+    } catch (_) {
+      // Al prossimo avvio la stima trova le sue serate già occupate e non
+      // aggiunge niente: ripeterla non fa danni.
+    }
+  }
+
   // --- Record del giorno (cache: quando il log sqflite c'è, fa fede lui) ---
 
   /// La finestra giornaliera di cui parlano [dailyCount] e

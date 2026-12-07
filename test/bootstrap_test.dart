@@ -7,7 +7,9 @@ import 'package:mad_dog_counter/bootstrap.dart';
 import 'package:mad_dog_counter/config.dart';
 import 'package:mad_dog_counter/data/backup_service.dart';
 import 'package:mad_dog_counter/data/counter_repository.dart';
+import 'package:mad_dog_counter/data/prefs_tap_log.dart';
 import 'package:mad_dog_counter/data/tap_log.dart';
+import 'package:mad_dog_counter/state/daily_window.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// L'inizializzazione in [buildAppDependencies] e' la rete di sicurezza piu'
@@ -63,18 +65,57 @@ void main() {
       );
     }
 
-    test('nel browser senza log: dati di esempio', () async {
+    test('nel browser: dati di esempio ammessi (a log vuoto)', () async {
       expect((await build(isWeb: true, logOk: false)).demoStats, isTrue);
+      expect((await build(isWeb: true, logOk: true)).demoStats, isTrue);
     });
 
-    test('sul tablet senza log: nessun dato inventato', () async {
+    test('sul tablet: mai dati inventati', () async {
       expect((await build(isWeb: false, logOk: false)).demoStats, isFalse);
-    });
-
-    test('con un log vero: sempre dati veri', () async {
-      expect((await build(isWeb: true, logOk: true)).demoStats, isFalse);
       expect((await build(isWeb: false, logOk: true)).demoStats, isFalse);
     });
+  });
+
+  group('log della versione web', () {
+    test(
+      'nel browser il log va nelle prefs e parte dal record già salvato',
+      () async {
+        final DateTime now = DateTime.now();
+        final DateTime tenDaysAgo = DateTime(
+          now.year,
+          now.month,
+          now.day - 10,
+          kDayRolloverHour,
+        );
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          kPrefsCounterTotal: 5000,
+          kPrefsDailyWindowKey: dailyWindowKey(now),
+          kPrefsDailyCount: 12,
+          kPrefsPriorBestKey: dailyWindowKey(tenDaysAgo),
+          kPrefsPriorBestCount: 254,
+        });
+
+        final AppDependencies deps = await buildAppDependencies(
+          createSounds: SilentSoundManager.new,
+          resolveBackupDirectory: () async => null,
+          isWeb: true,
+          historyEstimate: null,
+        );
+        // Il ricalcolo del record dal log è fire-and-forget: lo si aspetta.
+        for (int i = 0; i < 20; i++) {
+          await Future<void>.delayed(Duration.zero);
+        }
+
+        expect(deps.log, isA<PrefsTapLog>());
+        expect(await deps.log.sumOfDeltas(), 5000);
+        expect(deps.dailyStats.state.priorBestCount, 254);
+        expect(
+          deps.dailyStats.state.priorBestDayKey,
+          dailyWindowKey(tenDaysAgo),
+        );
+        expect(deps.dailyStats.state.todayCount, 12);
+      },
+    );
   });
 
   group('audio', () {

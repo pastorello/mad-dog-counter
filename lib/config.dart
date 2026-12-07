@@ -246,6 +246,11 @@ const String kPrefsIdleMinutes = 'idle_minutes';
 /// Nome del database sqflite che ospita il log dei tap.
 const String kTapLogDatabase = 'mad_dog_taps.db';
 
+/// Il log dei tap nella versione web (shared_preferences → localStorage):
+/// una stringa per mese, chiave prefisso + `YYYYMM`, e l'elenco dei mesi.
+const String kPrefsTapLogMonthPrefix = 'tap_log_';
+const String kPrefsTapLogMonths = 'tap_log_months';
+
 /// Versione dello schema del log dei tap.
 const int kTapLogSchemaVersion = 1;
 
@@ -963,6 +968,7 @@ const String kStatsTabTonight = 'Stasera';
 const String kStatsTabWeekdays = 'Giorni';
 const String kStatsTabMonths = 'Mesi';
 const String kStatsDemoBadge = 'DEMO — dati di esempio';
+
 const String kStatsLoading = 'Sto contando…';
 const String kStatsError = 'Non riesco a leggere lo storico dei tap.';
 const String kStatsUnavailable =
@@ -1086,3 +1092,54 @@ const double kStatsDemoJitter = 0.3;
 /// tra le 23 e l'una.
 const int kStatsDemoFirstHour = 18;
 const List<int> kStatsDemoHourWeights = <int>[1, 2, 3, 5, 8, 12, 14, 10, 6, 3];
+
+// ---------------------------------------------------------------------------
+// Storico stimato delle serate (versione web)
+// ---------------------------------------------------------------------------
+// Il tablet del locale ha contato per settimane nel browser senza log. Le
+// serate passate si ricostruiscono una volta sola (lib/data/history_seed.dart):
+// quelle ricordate coi loro numeri, il resto del totale spalmato secondo il
+// giorno della settimana. Sono stime, ma la somma torna col totale.
+
+/// L'id della stima già caricata, salvato nelle prefs.
+const String kPrefsHistoryEstimateId = 'history_estimate_id';
+
+/// Peso tipico di ogni giorno, da lunedì a domenica (0 = pub chiuso).
+const List<int> kHistoryEstimateWeekdayWeights = <int>[
+  0,
+  45,
+  55,
+  85,
+  170,
+  200,
+  70,
+];
+
+/// Come si distribuisce una serata stimata: dalle 18, un'ora per peso.
+const int kHistoryEstimateFirstHour = 18;
+const List<int> kHistoryEstimateHourWeights = <int>[
+  1,
+  2,
+  3,
+  5,
+  8,
+  12,
+  14,
+  10,
+  6,
+  3,
+];
+
+/// La stima da caricare. Vuoto finché il committente non dà i numeri: allora
+/// al primo avvio si fa solo il subentro dalla cache (record e stasera).
+/// Per una stima nuova si cambia l'id: ogni id si applica una volta.
+const String kHistoryEstimateId = '';
+
+/// La prima serata contata nel browser (`YYYYMMDD`) e il totale impostato a
+/// mano quel giorno.
+const String kHistoryEstimateStartKey = '';
+const int kHistoryEstimateStartValue = 0;
+
+/// Le serate ricordate: chiave di finestra (`YYYYMMDD`, il giorno in cui la
+/// serata è cominciata) → mad dog.
+const Map<String, int> kHistoryEstimateKnownNights = <String, int>{};

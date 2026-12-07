@@ -42,6 +42,17 @@ flutter run
 
 Prima di ogni commit: `dart format lib test` e `flutter analyze` puliti. La CI ricontrolla entrambi e pubblica un APK di debug come artifact, comodo per il sideload sul tablet senza SDK Android in locale.
 
+## Versione web e app Android
+
+La stessa app gira in due modi, e il tablet del locale oggi usa la versione web (GitHub Pages, aperta dal browser).
+
+- **App Android (APK)**: log dei tap su sqflite, backup giornaliero su file.
+- **Versione web**: totale e log dei tap nel localStorage del browser (`PrefsTapLog`, una stringa per mese; un anno di serate occupa meno di 1 MB). I grafici dell'Andamento mostrano i dati veri; solo un browser che non ha mai contato vede i dati di esempio etichettati DEMO. **Non c'è backup**: se si cancellano i dati di navigazione del sito, totale e storico spariscono.
+
+Fino a dicembre 2026 la versione web non registrava il log: al primo avvio della versione nuova il record di serata e il conteggio di stasera salvati nelle prefs diventano tap nel log, e un adjust porta la somma al totale. Le serate passate si possono ricostruire una volta con una stima (`kHistoryEstimate*` in `config.dart`, logica in `lib/data/history_seed.dart`): le serate ricordate coi loro numeri, il resto del totale spalmato per giorno della settimana, nessuna serata stimata sopra al record vero.
+
+Se un giorno si passa all'APK: annotare il totale, installare, pannello impostazioni → «Imposta contatore». Attenzione alla firma: ogni build di debug della CI è firmata con una chiave diversa, quindi un APK nuovo non si installa sopra al vecchio e disinstallare **cancella totale, log e backup**. Nel locale serve un APK di release firmato sempre con la stessa chiave (`android/key.properties`, vedi `android/app/build.gradle.kts`).
+
 ## Cosa c'è e cosa manca
 
 | | |
