@@ -884,6 +884,36 @@ void main() {
       await r.daily.dispose();
     });
 
+    test('la correzione che toglie il record la spegne e la riarma', () async {
+      // Il -1 che riporta sotto il record: la festa era per un errore di
+      // conteggio. Si spegne subito, botto compreso, e torna col record vero.
+      final r = await buildRecord();
+      r.engine.onChange(tap(1, 1));
+      expect(r.engine.state.recordBannerActive, isTrue);
+
+      r.engine.onChange(tap(0, -1));
+      expect(r.engine.state.recordBannerActive, isFalse);
+      expect(r.clock.pendingFor(kRecordBannerDuration), 0);
+      expect(r.clock.pendingFor(kRecordBannerFireworksDelay), 0);
+
+      r.sounds.played.clear();
+      r.clock.fireAll();
+      expect(r.sounds.played, isNot(contains(kSfxFireworks)));
+
+      r.engine.onChange(tap(1, 1));
+      expect(r.engine.state.recordBannerActive, isTrue);
+      await r.daily.dispose();
+    });
+
+    test('una correzione che resta sopra il record non la spegne', () async {
+      final r = await buildRecord();
+      r.engine.onChange(tap(1, 1));
+      r.engine.onChange(tap(2, 1));
+      r.engine.onChange(tap(1, -1)); // 1 è ancora record (sopra lo 0)
+      expect(r.engine.state.recordBannerActive, isTrue);
+      await r.daily.dispose();
+    });
+
     test('aprire il pannello (kill silenzioso) la spegne', () async {
       final r = await buildRecord();
       r.engine.onChange(tap(1, 1));

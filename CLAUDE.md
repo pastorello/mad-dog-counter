@@ -33,7 +33,7 @@ I plugin di Claude Code sono installati **globalmente** e accesi **per progetto*
 
 ## Testing
 
-- Unit test obbligatori per: trigger easter egg, macchina a stati combo, ordinamento coda effetti (durata crescente), catena di assorbimento delle milestone (100.000 → 10.000 → 1000 → 100, vince il più raro), clamp a zero del contatore, finestra giornaliera del record (mezzogiorno→mezzogiorno, rollover idempotente, ratchet, festa una-per-finestra), finestra mobile del tilt (soglia, svuotamento, seed dal log, la scena non mangia i tap), festa del record (accesa solo da un incremento, un minuto, spenta dal panico, la scena non mangia i tap), aggregazioni dell'andamento (serate a confine di mezzogiorno, ora legale, medie solo su serate concluse e aperte, mesi a cavallo dell'anno; test indipendenti dal fuso).
+- Unit test obbligatori per: trigger easter egg, macchina a stati combo, ordinamento coda effetti (durata crescente), catena di assorbimento delle milestone (100.000 → 10.000 → 1000 → 100, vince il più raro), clamp a zero del contatore, finestra giornaliera del record (mezzogiorno→mezzogiorno, rollover idempotente, record al netto delle correzioni, festa una-per-finestra), finestra mobile del tilt (soglia, svuotamento, seed dal log, la scena non mangia i tap), festa del record (accesa solo da un incremento, un minuto, spenta dal panico e dalla correzione che toglie il record, la scena non mangia i tap), aggregazioni dell'andamento (serate a confine di mezzogiorno, ora legale, medie solo su serate concluse e aperte, mesi a cavallo dell'anno; test indipendenti dal fuso).
 - Widget test per la schermata contatore (zone tap, roll delle cifre).
 - Test manuali sul tablet vero per performance animazioni e audio.
 

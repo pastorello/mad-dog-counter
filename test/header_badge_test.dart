@@ -154,7 +154,7 @@ void main() {
       await tapIncrement(tester, r.clock, 3);
       await tester.pump();
 
-      // Tre mad dog: giornaliero 3, e col ratchet il record e gia 3.
+      // Tre mad dog: giornaliero 3, e il record e gia 3.
       expect(
         find.text('$kDailyLabel 3 · $kRecordLabel 3', findRichText: true),
         findsOneWidget,

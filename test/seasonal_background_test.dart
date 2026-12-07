@@ -203,7 +203,7 @@ void main() {
                 const DailyStats(
                   windowKey: '20261124',
                   todayCount: 99999,
-                  bestCount: 99999,
+                  priorBestCount: 99999,
                 ),
               ),
             ),

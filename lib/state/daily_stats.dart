@@ -8,12 +8,19 @@ library;
 import 'dart:math' as math;
 
 /// Lo stato del record del giorno. Immutabile.
+///
+/// Il record non si salva come numero a sé: è il migliore tra il record delle
+/// finestre **già chiuse** ([priorBestCount]) e il netto della finestra in
+/// corso ([todayCount]). Così una correzione −1 che riporta giù il giornaliero
+/// riporta giù anche il record di stasera: se si arriva a 45 per prova e poi
+/// si torna a 40, il record non resta 45. Le finestre chiuse invece non si
+/// toccano più: il loro netto è storia.
 class DailyStats {
   const DailyStats({
     required this.windowKey,
     this.todayCount = 0,
-    this.bestCount = 0,
-    this.bestDayKey,
+    this.priorBestCount = 0,
+    this.priorBestDayKey,
     this.celebratedThisWindow = false,
   });
 
@@ -25,31 +32,52 @@ class DailyStats {
   /// a video si mostra [displayCount].
   final int todayCount;
 
-  /// Il record: la miglior finestra di sempre.
-  final int bestCount;
+  /// Il record delle finestre già chiuse, senza quella in corso.
+  final int priorBestCount;
+
+  /// In che finestra chiusa è stato fatto [priorBestCount]. Null finché non
+  /// ce n'è uno.
+  final String? priorBestDayKey;
+
+  /// In questa finestra la festa del record è in carica: una sola per
+  /// finestra, anche se il totale continua a salire. Si riarma se una
+  /// correzione riporta il giornaliero sotto il record (vedi [applyTapDelta]).
+  final bool celebratedThisWindow;
+
+  /// La finestra in corso ha il record: lo ha SUPERATO, il pareggio non basta
+  /// (a parità vince la serata che lo ha stabilito per prima).
+  bool get todayIsRecord => todayCount > priorBestCount;
+
+  /// Il record: la miglior finestra di sempre, stasera compresa al netto.
+  int get bestCount => todayIsRecord ? todayCount : priorBestCount;
 
   /// In che finestra è stato fatto il record. Null finché non ne esiste uno.
-  final String? bestDayKey;
-
-  /// In questa finestra la festa del record è già partita: una sola per
-  /// finestra, anche se il totale continua a salire.
-  final bool celebratedThisWindow;
+  String? get bestDayKey => todayIsRecord ? windowKey : priorBestDayKey;
 
   /// Il giornaliero da mostrare: pavimento a zero (decisione del committente,
   /// design/mockups/DECISIONS.md → 01).
   int get displayCount => math.max(0, todayCount);
 
+  /// La finestra successiva: quella in corso diventa storia e il suo netto
+  /// entra nel record delle finestre chiuse.
+  DailyStats openNext(String key, {int todayCount = 0}) => DailyStats(
+    windowKey: key,
+    todayCount: todayCount,
+    priorBestCount: bestCount,
+    priorBestDayKey: bestDayKey,
+  );
+
   DailyStats copyWith({
     String? windowKey,
     int? todayCount,
-    int? bestCount,
-    String? bestDayKey,
+    int? priorBestCount,
+    String? priorBestDayKey,
     bool? celebratedThisWindow,
   }) => DailyStats(
     windowKey: windowKey ?? this.windowKey,
     todayCount: todayCount ?? this.todayCount,
-    bestCount: bestCount ?? this.bestCount,
-    bestDayKey: bestDayKey ?? this.bestDayKey,
+    priorBestCount: priorBestCount ?? this.priorBestCount,
+    priorBestDayKey: priorBestDayKey ?? this.priorBestDayKey,
     celebratedThisWindow: celebratedThisWindow ?? this.celebratedThisWindow,
   );
 
@@ -58,16 +86,16 @@ class DailyStats {
       other is DailyStats &&
       other.windowKey == windowKey &&
       other.todayCount == todayCount &&
-      other.bestCount == bestCount &&
-      other.bestDayKey == bestDayKey &&
+      other.priorBestCount == priorBestCount &&
+      other.priorBestDayKey == priorBestDayKey &&
       other.celebratedThisWindow == celebratedThisWindow;
 
   @override
   int get hashCode => Object.hash(
     windowKey,
     todayCount,
-    bestCount,
-    bestDayKey,
+    priorBestCount,
+    priorBestDayKey,
     celebratedThisWindow,
   );
 
@@ -79,27 +107,38 @@ class DailyStats {
 
 /// Applica un tap (±1) alla finestra corrente.
 ///
-/// Il record fa **ratchet in linea**: appena il giornaliero lo supera, il
-/// best si aggiorna subito e non ridiscende mai. Così la chiusura di
-/// mezzogiorno non deve "consolidare" niente e non esiste una doppia
-/// scrittura del record da tenere d'accordo.
-DailyStats applyTapDelta(DailyStats stats, int delta) {
-  final int today = stats.todayCount + delta;
-  if (today > stats.bestCount) {
-    return stats.copyWith(
-      todayCount: today,
-      bestCount: today,
-      bestDayKey: stats.windowKey,
-    );
-  }
-  return stats.copyWith(todayCount: today);
+/// Il record segue il **netto** della finestra: sale appena il giornaliero
+/// supera il record delle finestre chiuse, e ridiscende con le correzioni −1
+/// fino a tornare, al più, al record di prima.
+///
+/// Se una correzione riporta il giornaliero sotto il record, la festa si
+/// riarma: era partita per un record che non c'è più, e deve poter ripartire
+/// quando il record verrà battuto davvero.
+DailyStats applyTapDelta(DailyStats stats, int delta) =>
+    rearmIfNotRecord(stats.copyWith(todayCount: stats.todayCount + delta));
+
+/// Riarma la festa se la finestra in corso non ha (più) il record. Vale dopo
+/// una correzione −1 e dopo un riallineamento col log all'avvio.
+DailyStats rearmIfNotRecord(DailyStats stats) {
+  if (!stats.celebratedThisWindow || stats.todayIsRecord) return stats;
+  return DailyStats(
+    windowKey: stats.windowKey,
+    todayCount: stats.todayCount,
+    priorBestCount: stats.priorBestCount,
+    priorBestDayKey: stats.priorBestDayKey,
+  );
 }
 
 /// La festa del record parte con questo tap?
 ///
-/// Vero quando il giornaliero ha appena superato il best precedente e in
-/// questa finestra non si è ancora festeggiato. Il record parte da 0, quindi
-/// **il primissimo mad dog del primissimo giorno è già un record** (decisione
-/// del committente, design/mockups/DECISIONS.md → 01).
+/// Vero quando il giornaliero ha appena superato il record delle finestre
+/// chiuse e in questa finestra la festa non è in carica. Il record parte da
+/// 0, quindi **il primissimo mad dog del primissimo giorno è già un record**
+/// (decisione del committente, design/mockups/DECISIONS.md → 01).
 bool shouldCelebrateRecord(DailyStats before, DailyStats after) =>
-    !before.celebratedThisWindow && after.todayCount > before.bestCount;
+    !before.celebratedThisWindow && after.todayIsRecord;
+
+/// Una correzione −1 ha appena tolto il record alla finestra in corso: la
+/// festa, se è in scena, va spenta.
+bool recordWithdrawn(DailyStats before, DailyStats after) =>
+    before.todayIsRecord && !after.todayIsRecord;
