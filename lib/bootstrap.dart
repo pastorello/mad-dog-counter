@@ -16,6 +16,8 @@ import 'audio/sound_manager.dart';
 import 'config.dart';
 import 'data/backup_service.dart';
 import 'data/counter_repository.dart';
+import 'data/history_seed.dart';
+import 'data/prefs_tap_log.dart';
 import 'data/settings_repository.dart';
 import 'data/tap_log.dart';
 import 'state/daily_stats_provider.dart';
@@ -39,10 +41,20 @@ class AppDependencies {
   final BackupService? backup;
   final DailyStatsController dailyStats;
 
-  /// I grafici dell'andamento mostrano dati di esempio etichettati DEMO:
-  /// succede solo nella demo web, dove il log dei tap non esiste.
+  /// Nel browser, finché il log non ha niente da mostrare (chi apre la
+  /// demo di GitHub Pages per la prima volta), i grafici dell'andamento
+  /// mostrano dati di esempio etichettati DEMO. Sul tablet Android mai.
   final bool demoStats;
 }
+
+const HistoryEstimate? _configuredEstimate = kHistoryEstimateId == ''
+    ? null
+    : HistoryEstimate(
+        id: kHistoryEstimateId,
+        startKey: kHistoryEstimateStartKey,
+        startValue: kHistoryEstimateStartValue,
+        knownNights: kHistoryEstimateKnownNights,
+      );
 
 SoundManager _createDefaultSounds() => AudioPlayersSoundManager();
 
@@ -67,7 +79,7 @@ Future<int?> startupLogDiscrepancy(TapLog log, int total) async {
 /// muto, audio muto, backup assente) sia quello scelto e che l'app resti
 /// comunque pronta a contare.
 Future<AppDependencies> buildAppDependencies({
-  Future<TapLog> Function() openLog = SqfliteTapLog.open,
+  Future<TapLog> Function()? openLog,
   Future<LocalCounterRepository> Function({required TapLog log})
       openRepository =
       LocalCounterRepository.open,
@@ -76,7 +88,12 @@ Future<AppDependencies> buildAppDependencies({
   Future<Directory?> Function() resolveBackupDirectory =
       getExternalStorageDirectory,
   bool isWeb = kIsWeb,
+  DateTime Function() clock = DateTime.now,
+  HistoryEstimate? historyEstimate = _configuredEstimate,
 }) async {
+  // Nel browser sqflite non c'è: il log va in shared_preferences, accanto
+  // al totale.
+  openLog ??= isWeb ? PrefsTapLog.open : SqfliteTapLog.open;
   // Il log e' fire-and-forget: se sqflite non si apre, si conta lo stesso.
   TapLog log;
   try {
@@ -111,6 +128,17 @@ Future<AppDependencies> buildAppDependencies({
   }
   final SettingsRepository settings = await openSettings();
   sounds.enabled = settings.soundEnabled;
+
+  // Lo storico che il log non ha mai visto (la versione web ha contato a
+  // lungo senza log): subentro dalla cache e serate stimate, una volta
+  // sola. Va fatto prima del record del giorno, che si ricalcola dal log.
+  await seedHistoryIfNeeded(
+    log: log,
+    settings: settings,
+    total: repository.total,
+    now: clock(),
+    estimate: historyEstimate,
+  );
 
   // Il backup e' l'unica rete sotto al conteggio finche' non arriva la
   // fase 2. Se la storage esterna non c'e', l'app conta lo stesso: senza
@@ -147,9 +175,9 @@ Future<AppDependencies> buildAppDependencies({
     settings: settings,
     backup: backup,
     dailyStats: dailyStats,
-    // Nel browser sqflite non c'è e il log è muto: i grafici della demo web
-    // usano dati di esempio. Sul tablet un log muto è un guasto, e i
-    // grafici lo dicono invece di inventare numeri.
-    demoStats: isWeb && log is NoopTapLog,
+    // Nel browser, a log vuoto, i grafici della demo web usano dati di
+    // esempio. Sul tablet un log vuoto o muto è un dato vero (o un guasto),
+    // e i grafici lo dicono invece di inventare numeri.
+    demoStats: isWeb,
   );
 }

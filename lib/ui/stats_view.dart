@@ -90,17 +90,7 @@ class _StatsViewState extends ConsumerState<StatsView> {
               ),
             ],
           ),
-          if (demo) ...<Widget>[
-            const SizedBox(height: 6),
-            const Text(
-              kStatsDemoNotice,
-              style: TextStyle(
-                fontSize: kStatsNoteSize,
-                color: kCelebrationGold,
-              ),
-            ),
-          ],
-          SizedBox(height: demo ? 12 : 20),
+          const SizedBox(height: 20),
           Wrap(
             spacing: 8,
             runSpacing: 8,

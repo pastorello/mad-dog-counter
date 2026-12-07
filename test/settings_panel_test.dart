@@ -512,7 +512,6 @@ void main() {
       expect(find.text(kStatsUnavailable), findsOneWidget);
       expect(find.byType(BarChart), findsNothing);
       expect(find.text(kStatsDemoBadge), findsNothing);
-      expect(find.text(kStatsDemoNotice), findsNothing);
     });
 
     testWidgets('nella demo web: dati di esempio etichettati DEMO', (
@@ -523,16 +522,29 @@ void main() {
       await openStats(tester);
 
       expect(find.text(kStatsDemoBadge), findsOneWidget);
-      expect(
-        find.text(kStatsDemoNotice),
-        findsOneWidget,
-        reason: 'chi usa la versione web al posto dell\'app deve accorgersene',
-      );
       expect(bars(tester).where((BarDatum b) => b.value > 0), isNotEmpty);
       expect(
         bars(tester).where((BarDatum b) => b.highlight),
         hasLength(1),
         reason: 'anche nella demo una serata è in oro',
+      );
+    });
+
+    testWidgets('nel browser con dei tap nel log: dati veri, niente DEMO', (
+      WidgetTester tester,
+    ) async {
+      useTablet(tester);
+      await pumpApp(
+        tester,
+        demo: true,
+        log: _ChartLog(<DateTime, int>{DateTime(2025, 12, 27, 23): 25}),
+      );
+      await openStats(tester);
+
+      expect(find.text(kStatsDemoBadge), findsNothing);
+      expect(
+        bars(tester).where((BarDatum b) => b.value > 0).map((b) => b.value),
+        <num>[25],
       );
     });
 
