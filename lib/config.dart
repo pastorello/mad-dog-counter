@@ -483,6 +483,16 @@ const String kSettingsClose = 'Chiudi';
 const String kSettingsInvalidNumber =
     'Serve un numero tra 0 e $kMaxSettableTotal';
 
+// «Imposta record» (chiesto dal committente il 7/12/2026): il record della
+// serata migliore, scritto a mano come il totale e con la stessa conferma.
+const String kSettingsRecordLabel = 'Imposta record';
+const String kSettingsRecordHint = 'Mad dog della serata migliore';
+const String kSettingsRecordCurrent = 'Record attuale: {record}';
+
+/// Il record non può stare sotto stasera: stasera è una serata anche lei.
+const String kSettingsRecordBelowTonight =
+    'Stasera siete già a {today}: il record non può essere più basso';
+
 // ---------------------------------------------------------------------------
 // Intestazione e badge del record (v2)
 // ---------------------------------------------------------------------------
@@ -790,6 +800,14 @@ const String kPrefsBestDayKey = 'best_day_key';
 /// questo e il netto di stasera, così le correzioni −1 lo riportano giù.
 const String kPrefsPriorBestCount = 'prior_best_count';
 const String kPrefsPriorBestKey = 'prior_best_key';
+
+/// Chiavi prefs del record impostato a mano dal pannello: quanti mad dog e in
+/// che finestra lo si è scritto. Vale per tutte le serate fino a quella
+/// finestra, che il log non conosce o conosce male (le versioni vecchie, il
+/// counter di prima): al ricalcolo dal log all'avvio contano solo le serate
+/// da quella finestra in poi, e solo se lo superano.
+const String kPrefsManualRecordCount = 'manual_record_count';
+const String kPrefsManualRecordKey = 'manual_record_key';
 
 /// Chiave prefs della finestra in cui si è già celebrato il record: la festa
 /// parte una volta sola per finestra.

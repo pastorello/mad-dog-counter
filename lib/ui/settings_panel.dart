@@ -25,6 +25,7 @@ import '../state/season.dart';
 import '../state/settings_provider.dart';
 import 'platform/text_file.dart' as platform;
 import 'stats_view.dart';
+import 'widgets/record_field.dart';
 
 /// Il selettore del file da importare e il ricaricamento della pagina dopo
 /// l'import. Provider per poterli sostituire nei test.
@@ -213,6 +214,10 @@ class _SettingsPanelState extends ConsumerState<SettingsPanel> {
                     onConfirm: _confirm,
                     onCancel: () => setState(() => _pendingTotal = null),
                   ),
+                  const SizedBox(height: 24),
+
+                  // Il record della serata migliore, scritto a mano.
+                  const RecordField(),
                   const SizedBox(height: 24),
 
                   SwitchListTile(

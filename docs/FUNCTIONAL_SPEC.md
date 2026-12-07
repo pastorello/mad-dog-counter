@@ -37,6 +37,7 @@ Accessibile SOLO con pressione lunga di 2 secondi sull'icona ingranaggio (angolo
 Contenuto, volutamente minimale (le voci oltre le prime quattro sono le aggiunte v2 approvate dal committente, design/mockups/DECISIONS.md):
 
 - **Imposta contatore**: campo numerico per scrivere a mano il valore del totale (es. per la migrazione iniziale o per correzioni grosse). Richiede conferma esplicita mostrando "vecchio → nuovo". La modifica viene registrata nel log come record di tipo `adjust` con il delta risultante, così lo storico resta coerente.
+- **Imposta record** (chiesto dal committente il 7/12/2026): campo numerico per scrivere a mano il record del badge RECORD (la serata migliore), con la stessa conferma "vecchio → nuovo". Non può stare sotto il conteggio di stasera. Il valore a mano vale per tutte le serate passate: il ricalcolo dal log all'avvio non lo riscrive, e lo supera solo una serata successiva che fa di più. Non tocca il totale né il log.
 - **Audio**: interruttore on/off degli effetti sonori.
 - **Minuti di idle**: dopo quanti minuti di inattività parte la faccina annoiata (default 10).
 - **Soglia tilt**: quanti mad dog nella finestra di 2 ore fanno scattare il tilt (default 100, passi di 10; la finestra di osservazione è fissa).

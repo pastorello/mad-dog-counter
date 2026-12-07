@@ -650,4 +650,113 @@ void main() {
       await c.dispose();
     });
   });
+
+  group('record impostato a mano', () {
+    int hourOf(DateTime t) =>
+        t.millisecondsSinceEpoch ~/ Duration.millisecondsPerHour;
+
+    test('diventa il record e si salva con la sua finestra', () async {
+      final SettingsRepository settings = await settingsWith(<String, Object>{
+        kPrefsDailyWindowKey: '20261124',
+        kPrefsDailyCount: 10,
+        kPrefsPriorBestCount: 38,
+        kPrefsPriorBestKey: '20261101',
+      });
+      final DailyStatsController c = buildController(settings: settings);
+      await c.init();
+      c.setManualRecord(120);
+
+      expect(c.state.bestCount, 120);
+      expect(c.state.priorBestDayKey, isNull);
+      expect(c.state.todayCount, 10, reason: 'stasera non si tocca');
+      await Future<void>.delayed(Duration.zero);
+      expect(settings.priorBestCount, 120);
+      expect(settings.priorBestKey, isNull);
+      expect(settings.manualRecordCount, 120);
+      expect(settings.manualRecordKey, '20261124');
+      await c.dispose();
+    });
+
+    test('al riavvio il ricalcolo dal log non lo sovrascrive', () async {
+      final SettingsRepository settings = await settingsWith(<String, Object>{
+        kPrefsDailyWindowKey: '20261124',
+        kPrefsDailyCount: 10,
+      });
+      final _FakeRangeLog log = _FakeRangeLog(
+        sum: 10,
+        hourly: <int, int>{hourOf(DateTime(2026, 11, 1, 22)): 38},
+      );
+      final DailyStatsController first = buildController(
+        settings: settings,
+        log: log,
+      );
+      await first.init();
+      expect(first.state.bestCount, 38);
+      // Al ribasso: il 38 del log era un conteggio sbagliato.
+      first.setManualRecord(30);
+      await first.dispose();
+      await Future<void>.delayed(Duration.zero);
+
+      final DailyStatsController second = buildController(
+        settings: settings,
+        log: log,
+      );
+      await second.init();
+      expect(second.state.bestCount, 30);
+      expect(second.state.bestDayKey, isNull);
+      await second.dispose();
+    });
+
+    test('una serata successiva che fa di più lo supera, anche dopo un '
+        'riavvio', () async {
+      final SettingsRepository settings = await settingsWith(<String, Object>{
+        kPrefsDailyWindowKey: '20261124',
+        kPrefsDailyCount: 0,
+      });
+      final DailyStatsController c = buildController(settings: settings);
+      await c.init();
+      c.setManualRecord(30);
+      await c.dispose();
+      await Future<void>.delayed(Duration.zero);
+
+      // Il giorno dopo: la serata del 24 ha chiuso a 35.
+      now = DateTime(2026, 11, 25, 21);
+      final DailyStatsController next = buildController(
+        settings: settings,
+        log: _FakeRangeLog(
+          hourly: <int, int>{
+            hourOf(DateTime(2026, 11, 1, 22)): 50, // prima del record a mano
+            hourOf(DateTime(2026, 11, 24, 22)): 35,
+          },
+        ),
+      );
+      await next.init();
+      expect(next.state.bestCount, 35);
+      expect(next.state.bestDayKey, '20261124');
+      await next.dispose();
+    });
+
+    test(
+      'sopra stasera la festa si riarma e riparte quando lo si batte',
+      () async {
+        final SettingsRepository settings = await settingsWith(<String, Object>{
+          kPrefsDailyWindowKey: '20261124',
+          kPrefsDailyCount: 5,
+          kPrefsPriorBestCount: 4,
+          kPrefsRecordCelebratedWindow: '20261124',
+        });
+        final DailyStatsController c = buildController(settings: settings);
+        await c.init();
+        expect(c.state.celebratedThisWindow, isTrue);
+
+        c.setManualRecord(6);
+        expect(c.state.celebratedThisWindow, isFalse);
+        await Future<void>.delayed(Duration.zero);
+        expect(settings.recordCelebratedWindow, isNull);
+        expect(c.onTapDelta(1).recordSurpassed, isFalse); // 6 pari
+        expect(c.onTapDelta(1).recordSurpassed, isTrue); // 7
+        await c.dispose();
+      },
+    );
+  });
 }

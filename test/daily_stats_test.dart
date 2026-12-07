@@ -177,4 +177,84 @@ void main() {
       expect(negativo.displayCount, 0, reason: 'a video c\'è il pavimento');
     });
   });
+
+  group('priorBestFromNights (record a mano)', () {
+    const Map<String, int> nights = <String, int>{
+      '20261101': 38,
+      '20261110': 20,
+      '20261124': 25,
+      '20261201': 60,
+    };
+
+    test('senza record a mano vince la serata migliore', () {
+      expect(priorBestFromNights(nights), (count: 60, key: '20261201'));
+    });
+
+    test('a parità vince la prima serata', () {
+      expect(
+        priorBestFromNights(const <String, int>{'20261101': 5, '20261102': 5}),
+        (count: 5, key: '20261101'),
+      );
+    });
+
+    test('log vuoto: nessun record', () {
+      expect(priorBestFromNights(const <String, int>{}), (count: 0, key: null));
+    });
+
+    test('il record a mano vale per tutte le serate prima della sua', () {
+      // Impostato a 30 il 10/11: il 38 del 1/11 non conta più.
+      expect(
+        priorBestFromNights(
+          const <String, int>{'20261101': 38, '20261124': 25},
+          manualCount: 30,
+          manualKey: '20261110',
+        ),
+        (count: 30, key: null),
+      );
+    });
+
+    test('anche al ribasso: il log non lo riporta su', () {
+      expect(
+        priorBestFromNights(
+          const <String, int>{'20261101': 38},
+          manualCount: 10,
+          manualKey: '20261124',
+        ),
+        (count: 10, key: null),
+      );
+    });
+
+    test('una serata dalla sua in poi che fa di più lo supera', () {
+      expect(
+        priorBestFromNights(nights, manualCount: 50, manualKey: '20261110'),
+        (count: 60, key: '20261201'),
+      );
+    });
+
+    test('la serata in cui è stato impostato conta, il pareggio no', () {
+      expect(
+        priorBestFromNights(
+          const <String, int>{'20261124': 31},
+          manualCount: 30,
+          manualKey: '20261124',
+        ),
+        (count: 31, key: '20261124'),
+      );
+      expect(
+        priorBestFromNights(
+          const <String, int>{'20261124': 30},
+          manualCount: 30,
+          manualKey: '20261124',
+        ),
+        (count: 30, key: null),
+      );
+    });
+
+    test('un numero senza la sua finestra non vale', () {
+      expect(priorBestFromNights(nights, manualCount: 5), (
+        count: 60,
+        key: '20261201',
+      ));
+    });
+  });
 }
