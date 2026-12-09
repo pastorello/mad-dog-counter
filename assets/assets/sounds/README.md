@@ -19,6 +19,7 @@ I nomi dei file **non vanno cambiati**: sono il contratto col codice, e sono ref
 | `panic_explosion.wav` | 1.0 s | Apice dell'apoteosi (100.000). Fino alla v5 era il suono del pulsante panico |
 | `wake_jubilation.wav` | 0.52 s | Risveglio dopo idle (l'idle in sé è muto per specifica) |
 | `dog_bark.wav` | 1.6 s | Pulsante panico: quattro abbai, richiamo per i mad dog (v5). Registrazione CC0, vedi sotto |
+| `yeehaw.wav` | 2.9 s | Decine (10, 20 … 90): Frank, lo stencil del cowboy (v6). Registrazione CC0, vedi sotto |
 
 Note: volumi già normalizzati tra loro ma da verificare sulle casse del tablet nel rumore del pub. Se un suono non convince, si sostituisce il singolo file — nomi e durate sono il contratto con il codice.
 
@@ -36,3 +37,18 @@ L'originale su Freesound si scarica solo col login, quindi il file viene dall'an
 3. +3.5 dB con un limitatore a look-ahead (2 ms, rilascio 60 ms) per farlo sentire nel rumore del pub, poi picco a −1.41 dBFS come il resto del set.
 
 Dura 1.6 s, un po' più del lampo del panico (1 s): va bene, l'audio è fire-and-forget e l'abbaio finisce da solo. Se un giorno arriva l'originale WAV (o un altro cane), si sostituisce il file tenendo il nome `dog_bark.wav`.
+
+## `yeehaw.wav` — registrazione CC0 (v6)
+
+Frank, lo stencil del cowboy che esce alle decine, grida «Yeehaw!». L'ha scelto il committente su Freesound il 2026-12-09:
+
+- **«Yeehaw!»** di **Dandertuts**, <https://freesound.org/people/Dandertuts/sounds/845920/>
+- Licenza **CC0 1.0** (pubblico dominio): niente attribuzione obbligatoria, la fonte è qui per tracciabilità.
+
+Il file l'ha caricato il committente (MP3 mono 48 kHz, 256 kbps, 3.0 s). Lavorazione, con ffmpeg:
+
+1. passa-alto a 20 Hz (via l'offset DC), silenzio in testa e in coda tagliato (soglia −50 dB);
+2. ricampionato a 44.1 kHz, WAV mono 16-bit;
+3. sfumature di 4 ms in entrata e 20 ms in uscita, picco a −1.41 dBFS come il resto del set (l'originale arrivava a 0 dBFS).
+
+Dura 2.9 s; Frank resta in scena 3 s (`kCowboyStencilDuration`), così se ne va a grido finito. È già molto compresso (volume medio −5 dB, più alto del resto del set): se nel pub risulta troppo forte si abbassa il file tenendo il nome.
