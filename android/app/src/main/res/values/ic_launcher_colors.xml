@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rosso del bicchiere nell'icona adattiva: lo stesso di kPrimaryRed in
+     lib/config.dart. Lo sfondo riusa brand_background di colors.xml. -->
+<resources>
+    <color name="ic_launcher_glass">#C8102E</color>
+</resources>
