@@ -271,7 +271,13 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
           // metà monitor e restano finché dura la combo; il terzo posto è
           // al centro, sotto la scritta: sta SOPRA il marchio, che torna
           // libero quando la combo sfuma.
+          //
+          // La chiave tiene vivo lo stato dei timbri quando sopra di lui
+          // compare o sparisce l'overlay di un effetto in coda (Frank, i
+          // fuochi…): senza, lo Stack lo ricreava da capo e i timbri
+          // ripiombavano tutti insieme.
           Positioned.fill(
+            key: const ValueKey<String>('ciommo-slam'),
             child: Consumer(
               builder: (BuildContext context, WidgetRef ref, Widget? _) {
                 final int interval = ref.watch(
@@ -282,7 +288,12 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
                 final int serial = effects.combo.isActive
                     ? effects.combo.count ~/ interval
                     : 0;
-                return CiommoSlamOverlay(serial: serial);
+                // Quando esce Frank (decine, v6) il timbro di destra gli
+                // lascia il posto.
+                return CiommoSlamOverlay(
+                  serial: serial,
+                  frankOnStage: effects.current == EffectKind.cowboyStencil,
+                );
               },
             ),
           ),

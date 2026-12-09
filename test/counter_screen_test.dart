@@ -385,7 +385,10 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final FakeClock clock = await pumpScreen(tester, await repoWith(0));
+      // Si parte da 4: il primo timbro cade a 9, prima della decina. Al 10
+      // entra Frank (v6), che finché resta in scena si prende il posto di
+      // destra: per vedere il timbro di destra lo si lascia uscire.
+      final FakeClock clock = await pumpScreen(tester, await repoWith(4));
       await tester.pump(kSplashHold);
       await tester.pumpAndSettle();
 
@@ -413,8 +416,18 @@ void main() {
       expect(centro(0).dx, lessThan(1920 / 3), reason: 'il primo a sinistra');
       expectSideOnFlag(0, 'a sinistra');
 
+      // Al 10 entra Frank: la combo resta viva con un tap a metà, intanto
+      // lui esce.
+      await tapIncrement(tester, clock, 1);
+      for (int i = 0; i < 2; i++) {
+        clock.advance(kCowboyStencilDuration ~/ 2);
+        await tester.pump(kCowboyStencilDuration ~/ 2);
+        await tapIncrement(tester, clock, 1);
+      }
+      await tester.pump(kCiommoSlamInDuration);
+
       // Secondo multiplo: quello a sinistra resta, arriva quello a destra.
-      await tapIncrement(tester, clock, kCiommoIntervalDefault);
+      await tapIncrement(tester, clock, kCiommoIntervalDefault - 3);
       await tester.pump(kCiommoSlamInDuration);
       expect(timbri, findsNWidgets(2), reason: 'il primo non se ne va');
       expect(centro(1).dx, greaterThan(1920 * 2 / 3), reason: 'a destra');
@@ -442,8 +455,16 @@ void main() {
       );
 
       // Quarto multiplo: il giro ricomincia, sempre tre timbri a video.
+      // Strada facendo si passa dal 20: finché c'è Frank il timbro di
+      // destra gli lascia il posto, poi torna.
       await tapIncrement(tester, clock, kCiommoIntervalDefault);
       await tester.pump(kCiommoSlamInDuration);
+      expect(timbri, findsNWidgets(2), reason: 'a destra adesso c e Frank');
+      for (int i = 0; i < 2; i++) {
+        clock.advance(kCowboyStencilDuration ~/ 2);
+        await tester.pump(kCowboyStencilDuration ~/ 2);
+        await tapIncrement(tester, clock, 1);
+      }
       expect(timbri, findsNWidgets(3), reason: 'uno per posto, mai di piu');
     });
 
@@ -515,6 +536,64 @@ void main() {
       // Anche la pioggia si smonta per conto suo, senza restare a girare a
       // vuoto per il resto della sessione.
       expect(rainDrops(), findsNothing);
+    });
+  });
+
+  group('Frank e i timbri di Ciommo (v6)', () {
+    Future<void> tapIncrement(
+      WidgetTester tester,
+      FakeClock clock,
+      int times,
+    ) async {
+      final Size size = tester.view.physicalSize / tester.view.devicePixelRatio;
+      for (int i = 0; i < times; i++) {
+        await tester.tapAt(Offset(size.width * 0.8, size.height / 2));
+        clock.advance(kTapDebounce * 2);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    testWidgets('quando esce Frank il timbro di destra non c e', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1920, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      // Da 10, dieci tap di combo: al 15 il timbro a sinistra, al 20 quello
+      // di destra cadrebbe insieme a Frank.
+      final FakeClock clock = await pumpScreen(tester, await repoWith(10));
+      await tester.pump(kSplashHold);
+      await tester.pumpAndSettle();
+
+      await tapIncrement(tester, clock, kCiommoIntervalDefault);
+      await tester.pump(kCiommoSlamInDuration);
+      expect(ciommoStamps(), findsOneWidget, reason: 'il primo, a sinistra');
+
+      await tapIncrement(tester, clock, kCiommoIntervalDefault);
+      await tester.pump(kCiommoSlamInDuration);
+      expect(
+        ciommoStamps(),
+        findsOneWidget,
+        reason: 'a destra c e Frank, non il timbro',
+      );
+      expect(tester.getCenter(ciommoStamps()).dx, lessThan(1920 / 3));
+
+      // Frank se ne va ma la combo e ancora viva (un tap ogni tanto): il
+      // timbro di destra non spunta in ritardo.
+      for (int i = 0; i < 3; i++) {
+        clock.advance(const Duration(milliseconds: 900));
+        await tester.pump(const Duration(milliseconds: 900));
+        await tapIncrement(tester, clock, 1);
+      }
+      expect(
+        ciommoStamps(),
+        findsOneWidget,
+        reason: 'Frank e uscito, il timbro di destra resta ceduto',
+      );
+
+      await tester.pump(kComboWindow * 2);
+      await tester.pumpAndSettle();
     });
   });
 

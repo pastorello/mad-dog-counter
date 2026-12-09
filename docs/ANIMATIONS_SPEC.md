@@ -30,9 +30,10 @@ I suoni citati qui sotto esistono già come file: mappa evento→WAV in `assets/
 - **Suono**: pitch dei pop che sale con la combo; "voce"/effetto trionfale sulle soglie.
 - **Fine combo**: gli effetti sfumano dolcemente, il moltiplicatore scompare.
 
-### 2b. Decine — lo stencil del cowboy (v6)
+### 2b. Decine — Frank, lo stencil del cowboy (v6)
 - **Trigger**: `total % 10 == 0` e non multiplo di 100 (10, 20 … 90, 110, 120 …). È l'anello più comune della catena delle milestone: al 100 e ai multipli più grandi scatta la loro milestone, non lo stencil (`milestoneFor`).
 - **Effetto**: il personaggio dell'illustrazione del committente, ritagliato senza cornice (`assets/images/cowboy_stencil.png`), entra **dall'angolo in basso a destra scorrendo verso sinistra** con un filo di rimbalzo, resta a filo del bordo destro appoggiato sulla bandierina olandese (il disegno è tagliato dritto sotto e a destra, dove c'era la cornice: sembra affacciarsi dall'angolo), poi riesce verso destra. Alto ~58% dello schermo; può coprire l'ultima cifra, come i timbri di Ciommo. Scenografia pura: `IgnorePointer`, si continua a contare.
+- **Frank e Ciommo**: finché Frank è in scena il **posto di destra è suo** e il timbro di Ciommo di destra non appare (richiesta del committente dopo la prova: prima Frank usciva sotto al timbro). Un timbro di destra che piomba mentre c'è Frank gli resta ceduto per tutta la combo, invece di spuntare in ritardo quando lui esce (`ciommoStampsShown`). I timbri di sinistra e del centro restano.
 - **Durata**: ~2,4 s (`kCowboyStencilDuration`), entra nella coda come le altre milestone.
 - **Suono**: «Yeehaw!» da cowboy, `yeehaw.wav`. **Segnaposto** finché non arriva il file scelto dal committente (vedi `assets/sounds/README.md`).
 

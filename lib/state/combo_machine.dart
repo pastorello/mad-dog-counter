@@ -91,3 +91,25 @@ List<int> ciommoStampsOnScreen(int serial) {
   final int first = serial - kCiommoSlamSlots + 1;
   return <int>[for (int k = first < 1 ? 1 : first; k <= serial; k++) k];
 }
+
+/// Il posto di destra, dove dalla v6 si affaccia Frank (lo stencil del
+/// cowboy delle decine).
+const int kCiommoRightSlot = 1;
+
+/// I timbri da disegnare davvero, tolti quelli che cedono il posto a Frank.
+///
+/// Chiesto dal committente (v6): quando esce Frank il timbro di destra non
+/// deve esserci, al suo posto c'è lui. Quindi, finché Frank è in scena
+/// ([frankOnStage]), il posto di destra è suo; e un timbro di destra che
+/// piomba MENTRE c'è Frank ([givenToFrank]) non si vede per tutta la combo,
+/// invece di spuntare in ritardo quando Frank se ne va.
+List<int> ciommoStampsShown(
+  int serial, {
+  required bool frankOnStage,
+  Set<int> givenToFrank = const <int>{},
+}) => <int>[
+  for (final int k in ciommoStampsOnScreen(serial))
+    if (!givenToFrank.contains(k) &&
+        !(frankOnStage && ciommoSlamSlot(k) == kCiommoRightSlot))
+      k,
+];

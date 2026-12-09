@@ -164,4 +164,22 @@ void main() {
   test('il moltiplicatore e il conteggio', () {
     expect(const ComboState(7).multiplier, 7);
   });
+
+  group('ciommoStampsShown (Frank al posto di destra, v6)', () {
+    test('senza Frank si vedono tutti', () {
+      expect(ciommoStampsShown(3, frankOnStage: false), <int>[1, 2, 3]);
+    });
+
+    test('con Frank in scena il posto di destra e suo', () {
+      expect(ciommoStampsShown(3, frankOnStage: true), <int>[1, 3]);
+      expect(ciommoStampsShown(5, frankOnStage: true), <int>[3, 4]);
+    });
+
+    test('il timbro ceduto a Frank non torna quando lui se ne va', () {
+      expect(
+        ciommoStampsShown(2, frankOnStage: false, givenToFrank: <int>{2}),
+        <int>[1],
+      );
+    });
+  });
 }
