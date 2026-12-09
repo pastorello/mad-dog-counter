@@ -10,6 +10,10 @@ library;
 
 /// Gli effetti celebrativi del catalogo, con la loro durata indicativa.
 enum EffectKind {
+  /// Decina che non è multiplo di 100 (10, 20 … 90): lo stencil del cowboy
+  /// entra da in basso a destra col suo "Yeehaw!" (v6).
+  cowboyStencil,
+
   /// Multiplo di 100: fuochi d'artificio.
   fireworks,
 
@@ -71,6 +75,7 @@ List<int> adjacentEightPairs(int total) {
 /// un ordinamento stabile, e tenerlo puro evita di importare Flutter.
 int effectWeight(EffectKind kind) => switch (kind) {
   EffectKind.shake67 => 1500,
+  EffectKind.cowboyStencil => 3000,
   EffectKind.fireworks => 3500,
   EffectKind.strike => 5500,
   EffectKind.madDogRain => 7000,
@@ -83,13 +88,15 @@ int effectWeight(EffectKind kind) => switch (kind) {
 /// assorbimento generalizzata, ANIMATIONS_SPEC → §4): ogni milestone più
 /// grande è anche multiplo delle più piccole, quindi sullo stesso tap
 /// scatta solo lei — l'apoteosi assorbe tutto, la pioggia assorbe strike e
-/// fuochi, lo strike assorbe i fuochi.
+/// fuochi, lo strike assorbe i fuochi. In fondo alla catena (v6) ci sono le
+/// decine: il 100 si prende i fuochi, non lo stencil del cowboy.
 EffectKind? milestoneFor(int total) {
   if (total <= 0) return null;
   if (total % 100000 == 0) return EffectKind.apotheosis;
   if (total % 10000 == 0) return EffectKind.madDogRain;
   if (total % 1000 == 0) return EffectKind.strike;
   if (total % 100 == 0) return EffectKind.fireworks;
+  if (total % 10 == 0) return EffectKind.cowboyStencil;
   return null;
 }
 

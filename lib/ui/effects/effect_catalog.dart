@@ -16,6 +16,7 @@ import 'package:flutter/widgets.dart';
 import '../../config.dart';
 import '../../state/effect_triggers.dart';
 import 'apotheosis_effect.dart';
+import 'cowboy_stencil_effect.dart';
 import 'fireworks_effect.dart';
 import 'mad_dog_rain_effect.dart';
 import 'shake_effect.dart';
@@ -50,6 +51,10 @@ const Map<EffectKind, EffectSpec> effectCatalog = <EffectKind, EffectSpec>{
   EffectKind.shake67: EffectSpec(
     duration: kShake67Duration,
     sound: kSfxWobble67,
+  ),
+  EffectKind.cowboyStencil: EffectSpec(
+    duration: kCowboyStencilDuration,
+    sound: kSfxYeehaw,
   ),
   EffectKind.fireworks: EffectSpec(
     duration: kFireworksDuration,
@@ -107,6 +112,7 @@ typedef DigitTransform = Widget Function(DigitContext context, Widget digit);
 /// I widget a tutto schermo, uno per effetto che ne ha bisogno.
 const Map<EffectKind, WidgetBuilder> effectOverlays =
     <EffectKind, WidgetBuilder>{
+      EffectKind.cowboyStencil: buildCowboyStencilOverlay,
       EffectKind.fireworks: buildFireworksOverlay,
       EffectKind.strike: buildStrikeOverlay,
       EffectKind.madDogRain: buildMadDogRainOverlay,

@@ -22,6 +22,7 @@ Materiale di brand per l'app. Riferimenti d'uso in `docs/UX_UI_SPEC.md`.
 | `bozza_felpa_specifiche.jpg` | Bozza tipografica felpa baristi | Riferimento |
 | `foto_counter_attuale_239338.jpg` | Foto del vecchio counter col valore **239338** | Documentazione storica. L'app parte da zero: il valore di subentro si imposta a mano dal pannello |
 | `foto_poster_nel_locale.jpg` | Foto del poster appeso nel pub | Solo contesto (colori falsati dalla luce calda: NON usarla come riferimento colore) |
+| `cowboy_stencil_cornice.jpg` | Illustrazione del personaggio con la maglietta The Dutch, con la cornice disegnata a mano (consegnata dal committente il 2026-12-09) | Sorgente dello stencil delle decine |
 | `idle_faccina_riferimento.jpg` | Faccina gialla triste con occhioni | Riferimento per l'animazione idle (da ridisegnare/animare) |
 
 ## processed/ — asset pronti all'uso
@@ -33,6 +34,7 @@ Materiale di brand per l'app. Riferimenti d'uso in `docs/UX_UI_SPEC.md`.
 | `ciommo_approved_black.png` | Stessa line-art in nero su trasparente | Eventuali contesti chiari |
 | `ciommo_sticker_round.png` | Sticker rotondo ritagliato dallo screenshot, fondo trasparente | Variante "timbro/badge" per gli stamp; nota: è una foto dello sticker stampato, qualità media |
 | `homd_shot_glass.svg` | **Trascrizione esatta** del bicchiere shot HoMD in Pantone 186C, path per path dal PDF ufficiale (non più una bozza) | Logo/icona in-app, scalabile. Contorno e liquido sono ciascuno un path con due sottopercorsi (regola non-zero): niente ritaglio col colore di sfondo, resta corretto su qualunque fondo |
+| `cowboy_stencil_full.png` | Il personaggio ritagliato da `raw/cowboy_stencil_cornice.jpg`: cornice tolta, carta di fondo resa trasparente (flood fill dai bordi, tasche tra i riccioli comprese), 862×911 | Master dello stencil; in app va la copia ridotta `assets/images/cowboy_stencil.png` (681×720) |
 | `dutch_flag_stripe.svg` | Striscia bandiera olandese (186C / #F0F0F0 / 2728C) | Separatore firma sotto il numerone / bordo schermo |
 
 ## fonts/ — tipografia scelta

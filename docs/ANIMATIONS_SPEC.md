@@ -30,6 +30,13 @@ I suoni citati qui sotto esistono già come file: mappa evento→WAV in `assets/
 - **Suono**: pitch dei pop che sale con la combo; "voce"/effetto trionfale sulle soglie.
 - **Fine combo**: gli effetti sfumano dolcemente, il moltiplicatore scompare.
 
+### 2b. Decine — Frank, lo stencil del cowboy (v6)
+- **Trigger**: `total % 10 == 0` e non multiplo di 100 (10, 20 … 90, 110, 120 …). È l'anello più comune della catena delle milestone: al 100 e ai multipli più grandi scatta la loro milestone, non lo stencil (`milestoneFor`).
+- **Effetto**: il personaggio dell'illustrazione del committente, ritagliato senza cornice (`assets/images/cowboy_stencil.png`), entra **dall'angolo in basso a destra scorrendo verso sinistra** con un filo di rimbalzo, resta a filo del bordo destro appoggiato sulla bandierina olandese (il disegno è tagliato dritto sotto e a destra, dove c'era la cornice: sembra affacciarsi dall'angolo), poi riesce verso destra. Alto ~58% dello schermo; può coprire l'ultima cifra, come i timbri di Ciommo. Scenografia pura: `IgnorePointer`, si continua a contare.
+- **Frank e Ciommo**: finché Frank è in scena il **posto di destra è suo** e il timbro di Ciommo di destra non appare (richiesta del committente dopo la prova: prima Frank usciva sotto al timbro). Un timbro di destra che piomba mentre c'è Frank gli resta ceduto per tutta la combo, invece di spuntare in ritardo quando lui esce (`ciommoStampsShown`). I timbri di sinistra e del centro restano.
+- **Durata**: ~3 s (`kCowboyStencilDuration`, quanto lo «Yeehaw!»), entra nella coda come le altre milestone.
+- **Suono**: «Yeehaw!» da cowboy, `yeehaw.wav`: registrazione CC0 scelta dal committente su Freesound (vedi `assets/sounds/README.md`).
+
 ### 3. Multiplo di 100
 - **Trigger**: `total % 100 == 0`.
 - **Effetto**: **fuochi d'artificio a tutto schermo** (pacchetto `confetti` o particelle custom), il numero brilla dorato per qualche secondo.
@@ -41,7 +48,7 @@ I suoni citati qui sotto esistono già come file: mappa evento→WAV in `assets/
 - **Effetto**: una **palla da bowling** entra da un lato dello schermo, colpisce il numerone e **spacca le cifre per aria** come birilli (le cifre volano con fisica esagerata, rimbalzano, poi il contatore si ricompone tremolando).
 - **Durata**: ~5–6 s.
 - **Suono**: rotolamento + strike fragoroso + campanella.
-- **Regola di assorbimento (generalizzata nella v2)**: la catena delle milestone è `100.000 → 10.000 → 1000 → 100` e **vince il più raro**: ogni milestone più grande è multiplo delle più piccole, quindi sullo stesso tap scatta solo lei (l'apoteosi assorbe tutto, la pioggia assorbe strike e fuochi, lo strike assorbe i fuochi). La regola della coda (ordinamento per durata) vale solo per eventi *indipendenti* che scattano sullo stesso tap (il 67, il record del giorno).
+- **Regola di assorbimento (generalizzata nella v2)**: la catena delle milestone è `100.000 → 10.000 → 1000 → 100` (dalla v6 con le decine in fondo, §2b) e **vince il più raro**: ogni milestone più grande è multiplo delle più piccole, quindi sullo stesso tap scatta solo lei (l'apoteosi assorbe tutto, la pioggia assorbe strike e fuochi, lo strike assorbe i fuochi). La regola della coda (ordinamento per durata) vale solo per eventi *indipendenti* che scattano sullo stesso tap (il 67, il record del giorno).
 
 ### 4b. Multiplo di 10.000 — Pioggia di Mad Dog (v2)
 

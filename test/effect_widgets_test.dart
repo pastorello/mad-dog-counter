@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mad_dog_counter/config.dart';
 import 'package:mad_dog_counter/state/effect_triggers.dart';
+import 'package:mad_dog_counter/ui/effects/cowboy_stencil_effect.dart';
 import 'package:mad_dog_counter/ui/effects/effect_catalog.dart';
 import 'package:mad_dog_counter/ui/effects/shake_effect.dart';
 import 'package:mad_dog_counter/ui/effects/strike_effect.dart';
@@ -49,6 +50,21 @@ void main() {
 
     test('una cifra sola non ha lato', () {
       expect(ctx(0, index: 0, count: 1).offsetFromCenter, 0);
+    });
+  });
+
+  group('stencil del cowboy', () {
+    test('parte fuori scena, resta fermo, esce di nuovo', () {
+      expect(cowboyStencilOffscreen(0), closeTo(1, 0.01));
+      expect(cowboyStencilOffscreen(0.5), 0);
+      expect(cowboyStencilOffscreen(1), closeTo(1, 0.01));
+    });
+
+    test('entra da destra verso sinistra: lo scarto cala all ingresso', () {
+      final double early = cowboyStencilOffscreen(kCowboyStencilInFraction / 4);
+      final double late = cowboyStencilOffscreen(kCowboyStencilInFraction / 2);
+      expect(early, lessThan(1));
+      expect(late, lessThan(early));
     });
   });
 

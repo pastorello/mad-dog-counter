@@ -119,4 +119,37 @@ void main() {
       expect(milestoneFor(0), isNull, reason: 'zero non festeggia');
     });
   });
+
+  group('decine: lo stencil del cowboy (v6)', () {
+    test('scatta a 10, 20 … 90 e alle decine dopo il 100', () {
+      for (final int total in <int>[10, 20, 30, 40, 50, 60, 70, 80, 90]) {
+        expect(triggersFor(total), <EffectKind>[
+          EffectKind.cowboyStencil,
+        ], reason: '$total e una decina');
+      }
+      expect(triggersFor(110), <EffectKind>[EffectKind.cowboyStencil]);
+      expect(triggersFor(239990), <EffectKind>[EffectKind.cowboyStencil]);
+    });
+
+    test('il 100 e i multipli piu grandi si prendono la loro milestone', () {
+      expect(triggersFor(100), <EffectKind>[EffectKind.fireworks]);
+      expect(triggersFor(1000), <EffectKind>[EffectKind.strike]);
+      expect(triggersFor(10000), <EffectKind>[EffectKind.madDogRain]);
+      expect(triggersFor(100000), <EffectKind>[EffectKind.apotheosis]);
+    });
+
+    test('fuori dalle decine niente stencil', () {
+      expect(triggersFor(11), isEmpty);
+      expect(triggersFor(239339), isEmpty);
+      expect(milestoneFor(5), isNull);
+      expect(milestoneFor(0), isNull, reason: 'zero non festeggia');
+    });
+
+    test('e il piu comune della catena: in coda viene prima dei fuochi', () {
+      expect(
+        effectWeight(EffectKind.cowboyStencil),
+        lessThan(effectWeight(EffectKind.fireworks)),
+      );
+    });
+  });
 }

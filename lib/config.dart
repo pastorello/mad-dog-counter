@@ -306,6 +306,11 @@ const String kSfxDogBark = '$_sfxDir/dog_bark.wav';
 /// disturbare il pub nei momenti calmi.
 const String kSfxWakeJubilation = '$_sfxDir/wake_jubilation.wav';
 
+/// Lo stencil delle decine: Frank che grida "Yeehaw!" (v6, richiesta del
+/// committente). Registrazione CC0 scelta dal committente su Freesound:
+/// fonte e lavorazione in assets/sounds/README.md.
+const String kSfxYeehaw = '$_sfxDir/yeehaw.wav';
+
 /// Tutti i suoni, per il precaricamento all'avvio.
 const List<String> kAllSfx = <String>[
   kSfxTapPop,
@@ -319,6 +324,7 @@ const List<String> kAllSfx = <String>[
   kSfxPanicExplosion,
   kSfxWakeJubilation,
   kSfxDogBark,
+  kSfxYeehaw,
 ];
 
 /// Quanti player audio tenere in pool. Durante una combo i pop si
@@ -454,6 +460,14 @@ const String kImgCiommoApproved = 'assets/images/ciommo_approved.png';
 
 /// Variante badge rotonda dello stesso timbro.
 const String kImgCiommoSticker = 'assets/images/ciommo_sticker_round.png';
+
+/// Lo stencil delle decine (v6): il personaggio ritagliato dall'illustrazione
+/// del committente, senza cornice, su fondo trasparente. Sorgente in
+/// design/raw/cowboy_stencil_cornice.jpg.
+const String kImgCowboyStencil = 'assets/images/cowboy_stencil.png';
+
+/// Proporzioni dell'asset (681x720): lo slot esiste prima del decode.
+const double kCowboyStencilAspect = 681 / 720;
 
 // ---------------------------------------------------------------------------
 // Pannello impostazioni
@@ -699,6 +713,31 @@ const double kMadDogRainGoldStart = 0.78;
 
 /// La campanella sul finale della pioggia (followUp del catalogo).
 const Duration kMadDogRainFinaleDelay = Duration(milliseconds: 5500);
+
+// ---------------------------------------------------------------------------
+// Stencil delle decine (v6)
+// ---------------------------------------------------------------------------
+// A ogni decina che non sia un multiplo di 100 (10, 20 … 90, 110 …) il
+// personaggio entra da in basso a destra scorrendo verso sinistra, col suo
+// "Yeehaw!". Il 100 e i multipli più grandi hanno le loro milestone.
+
+/// Quanto resta in scena lo stencil, entrata e uscita comprese.
+///
+/// Tre secondi, quanto lo "Yeehaw!": Frank se ne va quando ha finito di
+/// gridare.
+const Duration kCowboyStencilDuration = Duration(milliseconds: 3000);
+
+/// Frazione della durata spesa a entrare e a uscire.
+const double kCowboyStencilInFraction = 0.2;
+const double kCowboyStencilOutFraction = 0.18;
+
+/// Altezza dello stencil rispetto allo schermo.
+const double kCowboyStencilHeightFraction = 0.58;
+
+/// Distanza dal bordo destro a riposo. Zero: il disegno è tagliato dritto
+/// sotto e a destra (lì c'era la cornice), quindi sta a filo del bordo e
+/// appoggiato sulla bandierina, come se si affacciasse dall'angolo.
+const double kCowboyStencilRightMargin = 0;
 
 /// Apoteosi: mega-salve tricolori, scritta in oro, botto finale.
 const Duration kApotheosisDuration = Duration(milliseconds: 9000);

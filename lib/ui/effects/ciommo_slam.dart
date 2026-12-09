@@ -54,12 +54,20 @@ double ciommoSlamCenterY(int slot, double screenHeight) {
 }
 
 class CiommoSlamOverlay extends StatefulWidget {
-  const CiommoSlamOverlay({super.key, required this.serial});
+  const CiommoSlamOverlay({
+    super.key,
+    required this.serial,
+    this.frankOnStage = false,
+  });
 
   /// Quanti multipli dell'intervallo ha toccato la combo
   /// (`count ~/ intervallo`): 0 = nessun timbro, o combo finita. Ogni valore
   /// nuovo fa piombare un timbro nel posto successivo.
   final int serial;
+
+  /// Frank (lo stencil delle decine, v6) è in scena: il posto di destra è
+  /// suo, e il timbro di destra non si vede ([ciommoStampsShown]).
+  final bool frankOnStage;
 
   @override
   State<CiommoSlamOverlay> createState() => _CiommoSlamOverlayState();
@@ -77,6 +85,17 @@ class _CiommoSlamOverlayState extends State<CiommoSlamOverlay> {
   /// Smonta i timbri a dissolvenza conclusa.
   Timer? _dismissTimer;
 
+  /// I timbri di destra piombati mentre c'era Frank: per questa combo il
+  /// posto resta suo.
+  final Set<int> _givenToFrank = <int>{};
+
+  /// L'ultimo timbro piombato da più di [kCiommoSlamInDuration]. Lo stato
+  /// della combo e l'ingresso di Frank arrivano dallo stesso tap ma non per
+  /// forza nello stesso frame: un timbro di destra non ancora "assestato"
+  /// quando entra Frank è suo anche lui.
+  int _settled = 0;
+  Timer? _settleTimer;
+
   @override
   void initState() {
     super.initState();
@@ -92,6 +111,22 @@ class _CiommoSlamOverlayState extends State<CiommoSlamOverlay> {
       // Combo nuova (anche mentre la vecchia sta ancora sfumando).
       if (oldWidget.serial <= 0 || widget.serial < oldWidget.serial) {
         _combo++;
+        _givenToFrank.clear();
+      }
+      if (widget.serial != oldWidget.serial) {
+        final int arrived = widget.serial;
+        _settleTimer?.cancel();
+        _settleTimer = Timer(kCiommoSlamInDuration, () => _settled = arrived);
+      }
+      final bool frankJustArrived =
+          widget.frankOnStage && !oldWidget.frankOnStage;
+      final bool freshStamp =
+          widget.serial != oldWidget.serial || widget.serial != _settled;
+      if (widget.frankOnStage &&
+          (widget.serial != oldWidget.serial ||
+              (frankJustArrived && freshStamp)) &&
+          ciommoSlamSlot(widget.serial) == kCiommoRightSlot) {
+        _givenToFrank.add(widget.serial);
       }
       _shown = widget.serial;
     } else if (oldWidget.serial > 0) {
@@ -105,6 +140,7 @@ class _CiommoSlamOverlayState extends State<CiommoSlamOverlay> {
   @override
   void dispose() {
     _dismissTimer?.cancel();
+    _settleTimer?.cancel();
     super.dispose();
   }
 
@@ -134,7 +170,11 @@ class _CiommoSlamOverlayState extends State<CiommoSlamOverlay> {
               return Stack(
                 children: <Widget>[
                   // In ordine di arrivo: il più recente passa davanti.
-                  for (final int serial in ciommoStampsOnScreen(_shown))
+                  for (final int serial in ciommoStampsShown(
+                    _shown,
+                    frankOnStage: widget.frankOnStage,
+                    givenToFrank: _givenToFrank,
+                  ))
                     _place(
                       slot: ciommoSlamSlot(serial),
                       screen: screen,
