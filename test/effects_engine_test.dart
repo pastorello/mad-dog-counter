@@ -227,6 +227,30 @@ void main() {
     });
   });
 
+  group('decine: lo stencil del cowboy (v6)', () {
+    test('a 20 entra lo stencil col suo Yeehaw', () {
+      final b = build();
+      b.engine.onChange(tap(20, 1));
+      expect(b.engine.state.current, EffectKind.cowboyStencil);
+      expect(b.sounds.played, contains(kSfxYeehaw));
+    });
+
+    test('a 100 partono i fuochi, non lo stencil', () {
+      final b = build();
+      b.engine.onChange(tap(100, 1));
+      expect(b.engine.state.current, EffectKind.fireworks);
+      expect(b.sounds.played, isNot(contains(kSfxYeehaw)));
+    });
+
+    test('arrivare a una decina scendendo non fa nulla (regola 0)', () {
+      final b = build();
+      b.engine.onChange(tap(30, -1));
+      expect(b.engine.state.current, isNull);
+      expect(b.engine.state.queue, isEmpty);
+      expect(b.sounds.played, <String>[kSfxTapDown]);
+    });
+  });
+
   group('regola 2 — il feedback base non entra in coda', () {
     test('ogni incremento suona il pop, anche senza effetti', () {
       final b = build();

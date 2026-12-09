@@ -19,6 +19,7 @@ I nomi dei file **non vanno cambiati**: sono il contratto col codice, e sono ref
 | `panic_explosion.wav` | 1.0 s | Apice dell'apoteosi (100.000). Fino alla v5 era il suono del pulsante panico |
 | `wake_jubilation.wav` | 0.52 s | Risveglio dopo idle (l'idle in sé è muto per specifica) |
 | `dog_bark.wav` | 1.6 s | Pulsante panico: quattro abbai, richiamo per i mad dog (v5). Registrazione CC0, vedi sotto |
+| `yeehaw.wav` | 0.52 s | Decine (10, 20 … 90): lo stencil del cowboy (v6). **SEGNAPOSTO**, vedi sotto |
 
 Note: volumi già normalizzati tra loro ma da verificare sulle casse del tablet nel rumore del pub. Se un suono non convince, si sostituisce il singolo file — nomi e durate sono il contratto con il codice.
 
@@ -36,3 +37,8 @@ L'originale su Freesound si scarica solo col login, quindi il file viene dall'an
 3. +3.5 dB con un limitatore a look-ahead (2 ms, rilascio 60 ms) per farlo sentire nel rumore del pub, poi picco a −1.41 dBFS come il resto del set.
 
 Dura 1.6 s, un po' più del lampo del panico (1 s): va bene, l'audio è fire-and-forget e l'abbaio finisce da solo. Se un giorno arriva l'originale WAV (o un altro cane), si sostituisce il file tenendo il nome `dog_bark.wav`.
+
+## `yeehaw.wav` — segnaposto (v6)
+
+Lo stencil del cowboy alle decine vuole un «Yeehaw!». Il committente ha scelto su Freesound il 2026-12-09 **«Yeehaw!»** di **Dandertuts**, <https://freesound.org/people/Dandertuts/sounds/845920/>, licenza **CC0 1.0** (circa 3 s, mono 48 kHz). Finché il file non arriva, `yeehaw.wav` è una **copia di `wake_jubilation.wav`**: il codice e i test sono già pronti, per metterlo basta sostituire il WAV tenendo il nome, lavorato come `dog_bark.wav` (mono 44.1 kHz 16-bit, silenzio in testa tagliato, picco a −1.41 dBFS).
+
