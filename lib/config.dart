@@ -306,10 +306,9 @@ const String kSfxDogBark = '$_sfxDir/dog_bark.wav';
 /// disturbare il pub nei momenti calmi.
 const String kSfxWakeJubilation = '$_sfxDir/wake_jubilation.wav';
 
-/// Lo stencil delle decine: il cowboy che grida "Yeehaw!" (v6, richiesta
-/// del committente). SEGNAPOSTO: finché non arriva il file scelto dal
-/// committente, `yeehaw.wav` è una copia di `wake_jubilation.wav`. Per
-/// metterlo basta sostituire il WAV tenendo il nome.
+/// Lo stencil delle decine: Frank che grida "Yeehaw!" (v6, richiesta del
+/// committente). Registrazione CC0 scelta dal committente su Freesound:
+/// fonte e lavorazione in assets/sounds/README.md.
 const String kSfxYeehaw = '$_sfxDir/yeehaw.wav';
 
 /// Tutti i suoni, per il precaricamento all'avvio.
@@ -723,7 +722,10 @@ const Duration kMadDogRainFinaleDelay = Duration(milliseconds: 5500);
 // "Yeehaw!". Il 100 e i multipli più grandi hanno le loro milestone.
 
 /// Quanto resta in scena lo stencil, entrata e uscita comprese.
-const Duration kCowboyStencilDuration = Duration(milliseconds: 2400);
+///
+/// Tre secondi, quanto lo "Yeehaw!": Frank se ne va quando ha finito di
+/// gridare.
+const Duration kCowboyStencilDuration = Duration(milliseconds: 3000);
 
 /// Frazione della durata spesa a entrare e a uscire.
 const double kCowboyStencilInFraction = 0.2;

@@ -75,7 +75,7 @@ List<int> adjacentEightPairs(int total) {
 /// un ordinamento stabile, e tenerlo puro evita di importare Flutter.
 int effectWeight(EffectKind kind) => switch (kind) {
   EffectKind.shake67 => 1500,
-  EffectKind.cowboyStencil => 2400,
+  EffectKind.cowboyStencil => 3000,
   EffectKind.fireworks => 3500,
   EffectKind.strike => 5500,
   EffectKind.madDogRain => 7000,
